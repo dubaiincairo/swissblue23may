@@ -61,7 +61,7 @@ export function TourismLicenceCard({ slug, locale }: { slug: string; locale: Loc
 export function TourismLicenceFooter({ locale }: { locale: Locale }) {
   const t = labels[locale];
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-4 text-xs leading-6 text-[var(--text-secondary)] sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 pb-24 text-xs leading-6 text-[var(--text-secondary)] sm:px-6 lg:px-8">
       <span className="font-semibold">{t.footerHeading}: </span>
       {tourismLicences.map((item, index) => (
         <span key={item.slug}>
