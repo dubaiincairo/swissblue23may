@@ -1,25 +1,23 @@
-import { getTourismLicence, tourismLicences } from "@/lib/tourism-licences";
+import { getTourismLicence } from "@/lib/tourism-licences";
 
 type Locale = "ar" | "en";
 
 const labels = {
   ar: {
     heading: "بيانات الترخيص السياحي",
-    note: "مرخّص من وزارة السياحة في المملكة العربية السعودية",
+    note: "مرخّص من وزارة السياحة",
     tradeName: "الاسم التجاري",
     licence: "رقم الترخيص",
     type: "نوع المرفق",
     classification: "فئة التصنيف",
-    footerHeading: "التراخيص السياحية",
   },
   en: {
     heading: "Tourism licence details",
-    note: "Licensed by the Ministry of Tourism, Kingdom of Saudi Arabia",
+    note: "Licensed by the Ministry of Tourism",
     tradeName: "Trade name",
     licence: "Licence number",
     type: "Facility type",
     classification: "Classification",
-    footerHeading: "Tourism licences",
   },
 } as const;
 
@@ -37,7 +35,7 @@ export function TourismLicenceCard({ slug, locale }: { slug: string; locale: Loc
 
   return (
     <section
-      className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"
+      className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       aria-label={t.heading}
       data-testid="tourism-licence"
     >
@@ -57,20 +55,3 @@ export function TourismLicenceCard({ slug, locale }: { slug: string; locale: Loc
   );
 }
 
-/** One line per licensed property, shown in the site footer on every page. */
-export function TourismLicenceFooter({ locale }: { locale: Locale }) {
-  const t = labels[locale];
-  return (
-    <div className="mx-auto max-w-7xl px-4 pb-24 text-xs leading-6 text-[var(--text-secondary)] sm:px-6 lg:px-8">
-      <span className="font-semibold">{t.footerHeading}: </span>
-      {tourismLicences.map((item, index) => (
-        <span key={item.slug}>
-          {index > 0 ? " · " : ""}
-          {locale === "ar"
-            ? `${item.tradeNameAr} (${item.cityAr}) — ترخيص رقم ${item.licenceNumber} — ${item.facilityTypeAr}، فئة ${item.classificationAr}`
-            : `${item.tradeNameEn} (${item.cityEn}) — Licence No. ${item.licenceNumber} — ${item.facilityTypeEn}, ${item.classificationEn} class`}
-        </span>
-      ))}
-    </div>
-  );
-}
