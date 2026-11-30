@@ -5,6 +5,7 @@ import LanguageToggle from "@/components/language-toggle";
 import MobileNav from "@/components/mobile-nav";
 import NavBookingMenu from "@/components/nav-booking-menu";
 import PaymentMethods from "@/components/payment-methods";
+import { TourismLicenceFooter } from "@/components/tourism-licence-card";
 import { SocialLinks, mergeSocial } from "@/components/social-links";
 import { BOOKING_URL, heroImage, jazanImage, jeddahImage } from "@/lib/content";
 import { getEditableContent, isSectionHidden, usableLogo } from "@/lib/editable-content";
@@ -216,6 +217,7 @@ async function SiteFooterContent() {
           <p>{rich(ar.footerMeta.copyright)}</p>
           <p>{rich(ar.footerMeta.tagline)}</p>
         </div>
+        <TourismLicenceFooter locale="ar" />
       </div>
     </footer>
   );

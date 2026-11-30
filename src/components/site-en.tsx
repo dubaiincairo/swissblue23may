@@ -6,6 +6,7 @@ import { rich } from "@/components/rich-text";
 import MobileNav from "@/components/mobile-nav";
 import NavBookingMenu from "@/components/nav-booking-menu";
 import PaymentMethods from "@/components/payment-methods";
+import { TourismLicenceFooter } from "@/components/tourism-licence-card";
 import { SocialLinks, mergeSocial } from "@/components/social-links";
 import { getEditableContent, isSectionHidden, usableLogo } from "@/lib/editable-content";
 
@@ -195,6 +196,7 @@ async function SiteFooterEnContent() {
           <p>{rich(en.footerMeta.copyright)}</p>
           <p>{rich(en.footerMeta.tagline)}</p>
         </div>
+        <TourismLicenceFooter locale="en" />
       </div>
     </footer>
   );
