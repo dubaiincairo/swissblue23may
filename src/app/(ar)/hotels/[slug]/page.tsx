@@ -186,8 +186,8 @@ export default async function HotelDetailPage({
             ما يحتاجه الضيف داخل هذه الوجهة.
           </h2>
           <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--text-secondary)]">
-            تعرض كل صفحة فندق الخدمات المتوقعة في الوجهة نفسها حتى تصبح المقارنة
-            بين الفنادق والشقق أكثر وضوحا.
+            تعرض كل صفحة الخدمات المتاحة في المنشأة نفسها حتى تصبح المقارنة
+            بين المنشآت أكثر وضوحا.
           </p>
         </div>
         <FeatureChipGrid

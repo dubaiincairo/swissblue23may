@@ -184,8 +184,8 @@ export default async function HotelDetailPageEn({
             What guests need inside this property.
           </h2>
           <p className="mt-4 max-w-xl text-sm leading-7 text-[var(--text-secondary)]">
-            Each property page shows expected services so comparison between
-            hotels and apartments stays clear.
+            Each property page shows the services available at that property so
+            comparing properties stays clear.
           </p>
         </div>
         <FeatureChipGrid

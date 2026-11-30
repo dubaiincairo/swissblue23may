@@ -335,7 +335,7 @@ export const hotelsEn = [
     summary:
       "Riyadh serviced apartments with one-, two-, and three-bedroom options for longer stays and larger groups.",
     positioning:
-      "Vinas provides a comfortable capital-city base for business guests, families, and long-stay needs. The experience focuses on space, privacy, and the ability to settle in longer with practical hotel support.",
+      "Vinas provides a comfortable capital-city base for business guests, families, and long-stay needs. The experience focuses on space, privacy, and the ability to settle in longer with practical daily services.",
     unitTypes: [
       {
         title: "One-Bedroom Apartments",
