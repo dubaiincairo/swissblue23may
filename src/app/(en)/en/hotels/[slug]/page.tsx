@@ -92,7 +92,6 @@ export default async function HotelDetailPageEn({
         <SocialShare label="Share" copiedLabel="Link copied!" />
       </div>
 
-      <TourismLicenceCard slug={slug} locale="en" />
 
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-14 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-8">
         <div className="feature-panel reveal-scale-up">
@@ -219,6 +218,8 @@ export default async function HotelDetailPageEn({
           />
         </div>
       </section>
+
+      <TourismLicenceCard slug={slug} locale="en" />
 
       {!isSectionHidden(hiddenSections, "propertyFaq") && (
         <section
