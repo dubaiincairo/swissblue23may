@@ -1,3 +1,17 @@
+# 💳 HyperPay guest payment links (added 9 Dec 2026)
+
+- Staff make a link at `/pay/new` (shared key `PAYLINK_STAFF_KEY`) → guest pays at `/pay/<code>` → HyperPay returns the guest
+  to `/pay/<code>/result`. The code is a signed, stateless token (`src/lib/paylink.ts`, `PAYLINK_SECRET`): hotel, PMS booking
+  number, amount, guest, language, expiry (48 h default). HyperPay calls are in `src/lib/hyperpay.ts` (COPYandPAY, test server
+  `eu-test.oppwa.com` until go-live); `merchantTransactionId` = `<hotel>-<booking>-<link id>`. Alsamer is never offered.
+- The `(pay)` route group has its own root layout without GTM, chat widget or pop-ups (fewer scripts on the card page). Its pages
+  are `force-dynamic` on purpose (signature/expiry checked per visit); this is the only exception to the caching rules above.
+- Paid → staff alert through the menu bot `POST /swissblue-bot/payment-alert` (Chatwoot note, label دفع, branch team; repeats
+  dropped) + email to reservations (`src/lib/payment-alert.ts`); HyperPay webhook `/api/pay/webhook` (AES-256-GCM).
+- Env (Vercel, never in git): `HYPERPAY_BASE_URL`, `HYPERPAY_ACCESS_TOKEN`, `HYPERPAY_ENTITY_ID` (or `HYPERPAY_ENTITY_<HOTEL>`),
+  `HYPERPAY_WEBHOOK_KEY`, `PAYLINK_SECRET` (32+ chars), `PAYLINK_STAFF_KEY`, optional `PAYMENT_ALERT_URL/KEY/EMAIL`
+  (default: the form-alert URL and key). Plan and go-live steps: `docs/HYPERPAY.md` in `dubaiincairo/swissbluechatwoot`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
 
