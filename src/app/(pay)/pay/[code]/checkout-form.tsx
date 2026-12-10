@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PayText } from "../pay-text";
+import { PayBrands } from "../pay-shell";
 
 type Props = {
   code: string;
@@ -114,11 +115,7 @@ export default function CheckoutForm({ code, lang, t, countries, defaults }: Rea
     return (
       <section className="pay-card">
         <h2>{t.cardTitle}</h2>
-        <div className="pay-brands" aria-hidden="true">
-          <span>mada</span>
-          <span>VISA</span>
-          <span>Mastercard</span>
-        </div>
+        <PayBrands />
         <div className="pay-widget" ref={widgetRef} />
         {error ? <div className="pay-alert pay-alert-error">{error}</div> : null}
         <p className="pay-secure">🔒 {t.secure}</p>

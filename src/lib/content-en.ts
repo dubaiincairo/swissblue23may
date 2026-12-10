@@ -94,6 +94,7 @@ export const footerSectionsEn = [
       { label: "Contact Us", href: "/en/contact" },
       { label: "FAQ", href: "/en/faq" },
       { label: "Hotel Policy", href: "/en/policy" },
+      { label: "Privacy Policy", href: "/en/privacy-policy" },
     ],
   },
 ];

@@ -105,6 +105,7 @@ export const footerSections = [
       { label: "تواصل معنا", href: "/contact" },
       { label: "الأسئلة الشائعة", href: "/faq" },
       { label: "سياسة الفنادق", href: "/policy" },
+      { label: "سياسة الخصوصية", href: "/privacy-policy" },
     ],
   },
 ];

@@ -34,12 +34,21 @@
 .pay-status-fail { background: #fdecea; color: var(--error, #e8493d); }
 .pay-status-wait { background: var(--primary-light, #eaf2ff); color: var(--primary, #2b6fe8); }
 .pay-secure { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-secondary, #6b7280); margin-top: 14px; }
-.pay-brands { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.pay-brands span { border: 1px solid var(--border, #e5e7eb); border-radius: 6px; padding: 3px 8px; font-size: .75rem; font-weight: 800; letter-spacing: .03em; }
+.pay-brands { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
+.pay-logo-mada { height: 26px; width: auto; display: block; }
+.pay-brand-visa { color: #1434cb; font-style: italic; font-weight: 900; letter-spacing: .06em; font-size: 1.05rem; line-height: 1; }
+.pay-brand-mc { height: 24px; width: auto; display: block; }
+.pay-trust { margin-top: 22px; text-align: center; }
+.pay-trust-logos { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.pay-trust .pay-brands { margin: 0; }
+.pay-trust-sep { width: 1px; height: 26px; background: var(--border, #e5e7eb); }
+.pay-logo-snb { height: 26px; width: auto; display: block; }
+.pay-terms { font-size: .82rem; color: var(--text-secondary, #6b7280); margin: 14px 0 0; line-height: 1.6; }
+.pay-terms a { color: var(--primary, #2b6fe8); text-decoration: underline; text-underline-offset: 2px; }
 .pay-output { width: 100%; min-height: 72px; border: 1px solid var(--border-form, #dce0e6); border-radius: 10px; padding: 10px; font: inherit; font-size: .9rem; direction: ltr; }
 .pay-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .pay-row > * { flex: 1 1 160px; }
 /* HyperPay widget sits in its own card; keep its inputs LTR (card numbers) even on the Arabic page. */
 .pay-widget { direction: ltr; min-height: 120px; }
 .pay-widget .wpwl-form { max-width: 100%; margin: 0; }
-.pay-foot { text-align: center; font-size: .8rem; color: var(--text-tertiary, #9ea3aa); margin-top: 24px; }
+.pay-foot { text-align: center; font-size: .8rem; color: var(--text-tertiary, #9ea3aa); margin-top: 10px; }
