@@ -52,6 +52,13 @@ export const PAY_TEXT = {
     reference: "مرجع العملية",
     card: "البطاقة",
     footer: "مجموعة سويس بلو للضيافة",
+    agree: "بإتمام الدفع فإنك توافق على",
+    policyLink: "سياسة الفنادق (الإلغاء والاسترداد)",
+    and: "و",
+    privacyLink: "سياسة الخصوصية",
+    policyHref: "/policy",
+    privacyHref: "/privacy-policy",
+    bank: "بالشراكة مع البنك الأهلي السعودي",
   },
   en: {
     dir: "ltr" as "rtl" | "ltr",
@@ -103,6 +110,13 @@ export const PAY_TEXT = {
     reference: "Reference",
     card: "Card",
     footer: "Swiss Blue Hospitality Group",
+    agree: "By paying you accept our",
+    policyLink: "hotel policy (cancellation and refunds)",
+    and: "and",
+    privacyLink: "privacy policy",
+    policyHref: "/en/policy",
+    privacyHref: "/en/privacy-policy",
+    bank: "In partnership with Saudi National Bank (SNB)",
   },
 };
 

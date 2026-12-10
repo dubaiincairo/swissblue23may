@@ -20,8 +20,43 @@ export function PayShell({
         ) : null}
       </header>
       {children}
-      <p className="pay-foot">{t.footer}</p>
+      <footer className="pay-trust">
+        <div className="pay-trust-logos">
+          <PayBrands />
+          <span className="pay-trust-sep" aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="pay-logo-snb" src="/payments/snb.svg" alt={t.bank} title={t.bank} width={110} height={29} />
+        </div>
+        <p className="pay-terms">
+          {t.agree}{" "}
+          <a href={t.policyHref} target="_blank" rel="noopener">
+            {t.policyLink}
+          </a>{" "}
+          {t.and}{" "}
+          <a href={t.privacyHref} target="_blank" rel="noopener">
+            {t.privacyLink}
+          </a>
+          .
+        </p>
+        <p className="pay-foot">{t.footer}</p>
+      </footer>
     </main>
+  );
+}
+
+/** Accepted card brands, mada first (mada e-commerce branding guidelines). */
+export function PayBrands() {
+  return (
+    <span className="pay-brands" role="img" aria-label="mada, Visa, Mastercard">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="pay-logo-mada" src="/payments/mada.svg" alt="" width={58} height={28} />
+      <span className="pay-brand-visa" aria-hidden="true">VISA</span>
+      <svg className="pay-brand-mc" viewBox="0 0 36 22" aria-hidden="true" focusable="false">
+        <circle cx="14" cy="11" r="9" fill="#EB001B" />
+        <circle cx="22" cy="11" r="9" fill="#F79E1B" />
+        <path d="M18 3.8a9 9 0 0 1 0 14.4 9 9 0 0 1 0-14.4Z" fill="#FF5F00" />
+      </svg>
+    </span>
   );
 }
 

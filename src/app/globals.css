@@ -3373,6 +3373,25 @@ a.reservation-channel-action:hover {
   color: #006fcf;
 }
 
+.pm-img {
+  display: block;
+  width: auto;
+}
+
+.pm-img-mada {
+  height: 20px;
+}
+
+.pm-img-snb {
+  height: 20px;
+}
+
+.footer-payments-bank {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
 .pm-mada {
   color: #1a1a1a;
   text-transform: lowercase;
