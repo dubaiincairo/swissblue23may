@@ -144,6 +144,11 @@ export async function StayFooter({ locale }: { locale: "ar" | "en" }) {
       <div className="stay-footer-bottom">
         <PaymentMethods locale={locale} label={content.ui.payments.label} />
         <p className="stay-footer-copy">{rich(content.footerMeta.copyright)}</p>
+        {/* Fixed legal links (required by the SNB / HyperPay e-commerce agreements). */}
+        <nav className="footer-legal stay-footer-legal" aria-label={isAr ? "روابط قانونية" : "Legal"}>
+          <a href={isAr ? "/policy" : "/en/policy"}>{isAr ? "سياسة الفنادق والإلغاء" : "Hotel & cancellation policy"}</a>
+          <a href={isAr ? "/privacy-policy" : "/en/privacy-policy"}>{isAr ? "سياسة الخصوصية" : "Privacy policy"}</a>
+        </nav>
       </div>
     </footer>
   );

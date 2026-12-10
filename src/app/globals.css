@@ -3406,6 +3406,17 @@ a.reservation-channel-action:hover {
   text-transform: lowercase;
 }
 
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.footer-legal a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Footer link polish (markup uses utility classes; scope hover/focus here) */
 .site-footer a:not(.btn) {
   border-radius: 6px;
