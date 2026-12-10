@@ -214,6 +214,11 @@ async function SiteFooterContent() {
       <div className="border-t border-[var(--border)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs font-semibold text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>{rich(ar.footerMeta.copyright)}</p>
+          {/* Fixed legal links (required by the SNB / HyperPay e-commerce agreements; not editable content). */}
+          <nav className="footer-legal" aria-label="روابط قانونية">
+            <Link href="/policy">سياسة الفنادق والإلغاء</Link>
+            <Link href="/privacy-policy">سياسة الخصوصية</Link>
+          </nav>
           <p>{rich(ar.footerMeta.tagline)}</p>
         </div>
       </div>
