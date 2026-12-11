@@ -60,7 +60,9 @@ export default async function PayResultPage({ params, searchParams }: Props) {
         {hotel[lang]} – {hotel.city[lang]}
       </dd>
       <dt>{t.booking}</dt>
-      <dd dir="ltr">{link.booking}</dd>
+      <dd>
+        <bdi dir="ltr">{link.booking}</bdi>
+      </dd>
       <dt>{t.amount}</dt>
       <dd>
         {formatSar(link.amount, lang)} {t.sar}
@@ -68,15 +70,19 @@ export default async function PayResultPage({ params, searchParams }: Props) {
       {status?.brand && outcome !== "unknown" ? (
         <>
           <dt>{t.card}</dt>
-          <dd dir="ltr">
-            {status.brand} {status.last4 ? `•••• ${status.last4}` : ""}
+          <dd>
+            <bdi dir="ltr">
+              {status.brand} {status.last4 ? `•••• ${status.last4}` : ""}
+            </bdi>
           </dd>
         </>
       ) : null}
       {status?.paymentId && (outcome === "paid" || outcome === "review") ? (
         <>
           <dt>{t.reference}</dt>
-          <dd dir="ltr">{status.paymentId}</dd>
+          <dd>
+            <bdi dir="ltr">{status.paymentId}</bdi>
+          </dd>
         </>
       ) : null}
     </dl>

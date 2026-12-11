@@ -72,7 +72,7 @@ export default function PaymentMethods({ locale, label }: { locale: Locale; labe
         <span className="footer-payments-label">{locale === "ar" ? "بالشراكة مع" : "In partnership with"}</span>
         <span className="payment-chip payment-chip-bank" role="img" aria-label="SNB" title="SNB">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pm-img pm-img-snb" src="/payments/snb.svg" alt="" width={92} height={24} />
+          <img className="pm-img pm-img-snb" src="/payments/snb.png" alt="" width={90} height={24} />
         </span>
       </span>
     </div>

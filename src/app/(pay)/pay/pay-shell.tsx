@@ -25,7 +25,7 @@ export function PayShell({
           <PayBrands />
           <span className="pay-trust-sep" aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="pay-logo-snb" src="/payments/snb.svg" alt={t.bank} title={t.bank} width={110} height={29} />
+          <img className="pay-logo-snb" src="/payments/snb.png" alt={t.bank} title={t.bank} width={109} height={29} />
         </div>
         <p className="pay-terms">
           {t.agree}{" "}
