@@ -61,7 +61,9 @@ export default async function PayPage({ params, searchParams }: Props) {
             {hotel[lang]} – {hotel.city[lang]}
           </dd>
           <dt>{t.booking}</dt>
-          <dd dir="ltr">{link.booking}</dd>
+          <dd>
+            <bdi dir="ltr">{link.booking}</bdi>
+          </dd>
           <dt>{t.guest}</dt>
           <dd>{link.guestName}</dd>
         </dl>
