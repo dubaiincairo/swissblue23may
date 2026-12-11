@@ -56,7 +56,9 @@ export default function CheckoutForm({ code, lang, t, countries, defaults }: Rea
       brandDetectionPriority: ["MADA", "VISA", "MASTER"],
     };
     const form = document.createElement("form");
-    form.action = `/pay/${code}/result`;
+    // Absolute URL: the widget hands this to HyperPay as shopperResultUrl; a relative one sends
+    // the guest back to HyperPay's own host after 3-D Secure.
+    form.action = `${window.location.origin}/pay/${code}/result`;
     form.className = "paymentWidgets";
     form.setAttribute("data-brands", "MADA VISA MASTER");
     widgetRef.current.replaceChildren(form);
