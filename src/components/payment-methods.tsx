@@ -36,11 +36,9 @@ function AmexMark() {
 }
 
 function MadaMark() {
-  return (
-    <span className="pm-wordmark pm-mada" aria-hidden="true">
-      ma<span className="pm-mada-accent">da</span>
-    </span>
-  );
+  // Official mada logo (mada e-commerce branding: show it first, at least as large as the other card brands).
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="pm-img pm-img-mada" src="/payments/mada.svg" alt="" width={46} height={22} />;
 }
 
 function TabbyMark() {
@@ -52,10 +50,10 @@ function TabbyMark() {
 }
 
 const METHODS = [
+  { name: "mada", Mark: MadaMark },
   { name: "Visa", Mark: VisaMark },
   { name: "Mastercard", Mark: MastercardMark },
   { name: "American Express", Mark: AmexMark },
-  { name: "Mada", Mark: MadaMark },
   { name: "Tabby", Mark: TabbyMark },
 ];
 
@@ -70,6 +68,13 @@ export default function PaymentMethods({ locale, label }: { locale: Locale; labe
           </li>
         ))}
       </ul>
+      <span className="footer-payments-bank">
+        <span className="footer-payments-label">{locale === "ar" ? "بالشراكة مع" : "In partnership with"}</span>
+        <span className="payment-chip payment-chip-bank" role="img" aria-label="SNB" title="SNB">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="pm-img pm-img-snb" src="/payments/snb.png" alt="" width={90} height={24} />
+        </span>
+      </span>
     </div>
   );
 }

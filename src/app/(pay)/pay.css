@@ -1,0 +1,54 @@
+/* Guest payment + staff link pages (/pay/*). Swiss Blue blue; green = paid, red = failed. */
+.pay-body { background: var(--background, #f7faff); color: var(--text-primary, #111827); min-height: 100vh; }
+.pay-wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+.pay-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.pay-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--bluehost-deep, #1246a8); font-size: 1.15rem; text-decoration: none; }
+.pay-brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--primary, #2b6fe8); color: #fff; display: grid; place-items: center; font-size: .95rem; letter-spacing: .02em; }
+.pay-lang { font-size: .9rem; color: var(--primary, #2b6fe8); text-decoration: none; border: 1px solid var(--bluehost-soft, #dbe9ff); background: #fff; border-radius: 999px; padding: 6px 14px; }
+.pay-card { background: #fff; border: 1px solid var(--border, #e5e7eb); border-radius: 16px; box-shadow: var(--shadow-sm); padding: 20px; margin-bottom: 16px; }
+.pay-card h1 { font-size: 1.3rem; font-weight: 800; margin: 0 0 4px; }
+.pay-card h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 12px; }
+.pay-muted { color: var(--text-secondary, #6b7280); font-size: .92rem; }
+.pay-summary { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: .95rem; }
+.pay-summary dt { color: var(--text-secondary, #6b7280); }
+.pay-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pay-amount { font-size: 1.6rem; font-weight: 800; color: var(--bluehost-deep, #1246a8); margin-top: 14px; }
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay-grid .pay-full { grid-column: 1 / -1; }
+@media (max-width: 520px) { .pay-grid { grid-template-columns: 1fr; } }
+.pay-field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+.pay-field input, .pay-field select { width: 100%; border: 1px solid var(--border-form, #dce0e6); border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; }
+.pay-field input:focus, .pay-field select:focus { outline: 2px solid var(--primary, #2b6fe8); outline-offset: 1px; }
+.pay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 12px; padding: 13px 18px; font: inherit; font-weight: 700; font-size: 1rem; background: var(--primary, #2b6fe8); color: #fff; cursor: pointer; text-decoration: none; margin-top: 16px; }
+.pay-btn:hover { background: var(--primary-hover, #1f5fd0); }
+.pay-btn[disabled] { opacity: .6; cursor: progress; }
+.pay-btn-outline { background: #fff; color: var(--primary, #2b6fe8); border: 1px solid var(--primary, #2b6fe8); }
+.pay-btn-outline:hover { background: var(--primary-light, #eaf2ff); }
+.pay-alert { border-radius: 12px; padding: 12px 14px; font-size: .95rem; margin-top: 12px; }
+.pay-alert-error { background: #fdecea; color: #9b1c13; }
+.pay-alert-ok { background: #e7f7ef; color: #05603a; }
+.pay-alert-info { background: var(--primary-light, #eaf2ff); color: var(--bluehost-deep, #1246a8); }
+.pay-alert-test { background: #fff8eb; color: #8a5a00; border: 1px dashed #e0b25c; }
+.pay-status-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; margin-bottom: 10px; }
+.pay-status-ok { background: #e7f7ef; color: var(--success, #059669); }
+.pay-status-fail { background: #fdecea; color: var(--error, #e8493d); }
+.pay-status-wait { background: var(--primary-light, #eaf2ff); color: var(--primary, #2b6fe8); }
+.pay-secure { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-secondary, #6b7280); margin-top: 14px; }
+.pay-brands { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 10px; }
+.pay-logo-mada { height: 26px; width: auto; display: block; }
+.pay-brand-visa { color: #1434cb; font-style: italic; font-weight: 900; letter-spacing: .06em; font-size: 1.05rem; line-height: 1; }
+.pay-brand-mc { height: 24px; width: auto; display: block; }
+.pay-trust { margin-top: 22px; text-align: center; }
+.pay-trust-logos { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.pay-trust .pay-brands { margin: 0; }
+.pay-trust-sep { width: 1px; height: 26px; background: var(--border, #e5e7eb); }
+.pay-logo-snb { height: 26px; width: auto; display: block; }
+.pay-terms { font-size: .82rem; color: var(--text-secondary, #6b7280); margin: 14px 0 0; line-height: 1.6; }
+.pay-terms a { color: var(--primary, #2b6fe8); text-decoration: underline; text-underline-offset: 2px; }
+.pay-output { width: 100%; min-height: 72px; border: 1px solid var(--border-form, #dce0e6); border-radius: 10px; padding: 10px; font: inherit; font-size: .9rem; direction: ltr; }
+.pay-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pay-row > * { flex: 1 1 160px; }
+/* HyperPay widget sits in its own card; keep its inputs LTR (card numbers) even on the Arabic page. */
+.pay-widget { direction: ltr; min-height: 120px; }
+.pay-widget .wpwl-form { max-width: 100%; margin: 0; }
+.pay-foot { text-align: center; font-size: .8rem; color: var(--text-tertiary, #9ea3aa); margin-top: 10px; }

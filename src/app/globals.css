@@ -3373,6 +3373,25 @@ a.reservation-channel-action:hover {
   color: #006fcf;
 }
 
+.pm-img {
+  display: block;
+  width: auto;
+}
+
+.pm-img-mada {
+  height: 20px;
+}
+
+.pm-img-snb {
+  height: 20px;
+}
+
+.footer-payments-bank {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
 .pm-mada {
   color: #1a1a1a;
   text-transform: lowercase;
@@ -3385,6 +3404,17 @@ a.reservation-channel-action:hover {
 .pm-tabby {
   color: #3bc97d;
   text-transform: lowercase;
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.footer-legal a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Footer link polish (markup uses utility classes; scope hover/focus here) */
