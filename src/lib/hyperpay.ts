@@ -200,6 +200,11 @@ export async function findPaidPayment(link: PayLink): Promise<PaymentStatus | nu
   return null;
 }
 
+/** True once HyperPay's webhook decryption key is saved in the environment (64 hex characters). */
+export function webhookKeyConfigured(): boolean {
+  return /^[0-9a-fA-F]{64}$/.test(env("HYPERPAY_WEBHOOK_KEY"));
+}
+
 /**
  * Webhook notifications are AES-256-GCM encrypted: body = hex ciphertext, headers X-Initialization-Vector and
  * X-Authentication-Tag = hex. Returns the parsed JSON, or null when the key is missing or the data is not authentic.
