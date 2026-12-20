@@ -446,7 +446,7 @@ const hotelPolicyAr = {
     {
       title: "الدخول والمغادرة",
       items: [
-        "يبدأ تسجيل الوصول من الساعة 3:00 عصرًا، وتسجيل المغادرة حتى الساعة 12:00 ظهرًا.",
+        "يبدأ تسجيل الوصول من الساعة 2:00 ظهرًا، وتسجيل المغادرة حتى الساعة 12:00 ظهرًا.",
         "يمكن طلب وصول مبكر أو مغادرة متأخرة حسب التوفر، وقد تطبق رسوم إضافية.",
         "يُلزم الضيف بإبراز هوية وطنية سارية أو جواز سفر عند تسجيل الوصول.",
         "للحجوزات التي تصل بعد منتصف الليل، يرجى إبلاغ فريق الاستقبال لضمان جاهزية الوحدة.",
@@ -604,7 +604,7 @@ const hotelPolicyEn = {
     {
       title: "Check-in & check-out",
       items: [
-        "Standard check-in is from 3:00 PM and check-out is until 12:00 noon.",
+        "Standard check-in is from 2:00 PM and check-out is until 12:00 noon.",
         "Early check-in or late check-out can be requested based on availability and may incur additional charges.",
         "Guests are required to present a valid national ID or passport on arrival.",
         "For arrivals after midnight, please notify reception in advance so the unit is ready on time.",
