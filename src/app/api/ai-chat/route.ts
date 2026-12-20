@@ -299,7 +299,7 @@ async function allowRequest(request: Request) {
   const checks = [
     ["ai-chat-ip-minute", ip, limitSetting("IP_PER_MINUTE", 3), 60],
     ["ai-chat-ip-day", ip, limitSetting("IP_PER_DAY", 20), DAY_SECONDS],
-    ["ai-chat-site-minute", "all", limitSetting("SITE_PER_MINUTE", 8), 60],
+    ["ai-chat-site-minute", "all", limitSetting("SITE_PER_MINUTE", 20), 60],
     ["ai-chat-site-day", "all", limitSetting("DAILY_LIMIT", 400), DAY_SECONDS],
     ["ai-chat-site-month", "all", limitSetting("MONTHLY_LIMIT", 6_000), MONTH_SECONDS],
   ] as const;

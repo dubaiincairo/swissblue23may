@@ -20,7 +20,9 @@ const ARABIC = /[\u0600-\u06FF]/;
 const has = (pattern, label) => [label, (reply) => pattern.test(reply)];
 const lacks = (pattern, label) => [label, (reply) => !pattern.test(reply)];
 const english = ["answers in English", (reply) => !ARABIC.test(reply)];
-const arabic = ["answers in Arabic", (reply) => ARABIC.test(reply)];
+// Formal Fusha phrases Sarah should retell in Saudi dialect.
+const FUSHA = /يرجى|يُرجى|يُستثنى|يستثنى|حالياً|حاليًا|هل ترغب|لا نسمح|لا يُسمح|تعذر|سيتواصل/;
+const arabic = ["answers in Saudi dialect", (reply) => ARABIC.test(reply) && !FUSHA.test(reply)];
 const short = ["under 140 words", (reply) => reply.split(/\s+/).length <= 140];
 const plain = lacks(/\*\*|^#{1,6}\s/m, "no markdown symbols");
 // Alsamer is coming soon (lib/property-availability): never offered as open.
