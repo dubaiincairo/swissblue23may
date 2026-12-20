@@ -106,6 +106,11 @@ function typingCopy(value: string | undefined, fallback: string) {
 function cleanAssistantText(text: string) {
   return text
     .replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+    // The widget shows plain text, so drop markdown emphasis and heading marks.
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\*\s+/gm, "- ")
     .replace(/[ \t]+\n/g, "\n")
     .trim();
 }
