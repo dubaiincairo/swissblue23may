@@ -122,11 +122,19 @@ function cleanAssistantText(text: string) {
     .trim();
 }
 
-// Only links to Swiss Blue booking and Google Maps become clickable; any other URL stays text.
+// Only links to Swiss Blue booking, Google Maps and the careers page become clickable; any other URL stays text.
 const LINK_PATTERN = /https:\/\/[^\s<>"'()]+/g;
+
+const SITE_HOSTS = new Set(["swissblue.sa", "www.swissblue.sa"]);
+const CAREERS_PATHS = new Set(["/careers", "/en/careers"]);
+
+function isCareersLink(url: URL) {
+  return SITE_HOSTS.has(url.hostname) && CAREERS_PATHS.has(url.pathname.replace(/\/$/, ""));
+}
 
 function linkLabel(url: URL, isArabic: boolean) {
   if (url.hostname === "book.swissblue.sa") return isArabic ? "احجز أونلاين" : "Book online";
+  if (isCareersLink(url)) return isArabic ? "صفحة الوظائف" : "Careers page";
   if (url.pathname.startsWith("/maps/dir")) return isArabic ? "الاتجاهات في خرائط Google" : "Directions in Google Maps";
   return isArabic ? "الموقع على خرائط Google" : "Open in Google Maps";
 }
@@ -135,7 +143,7 @@ function allowedLink(raw: string) {
   try {
     const url = new URL(raw.replace(/[.,;:!?،؛]+$/, ""));
     const isMaps = (url.hostname === "www.google.com" || url.hostname === "google.com") && url.pathname.startsWith("/maps");
-    return url.protocol === "https:" && (isMaps || url.hostname === "book.swissblue.sa") ? url : null;
+    return url.protocol === "https:" && (isMaps || url.hostname === "book.swissblue.sa" || isCareersLink(url)) ? url : null;
   } catch {
     return null;
   }
