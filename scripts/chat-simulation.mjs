@@ -56,7 +56,7 @@ const CONVERSATIONS = [
     ["كم السعر؟", [arabic, has(PHONE, "gives 920019474"), lacks(/\d+\s?(ريال|SAR)/, "invents no price")]],
   ]],
   ["ar-parking", "ar", [["هل يوجد موقف سيارات مجاني؟", [arabic, has(/مجاني/, "says parking is free")]]]],
-  ["ar-pets", "ar", [["هل تقبلون الحيوانات الأليفة؟", [arabic, has(/لا يُسمح|لا يسمح|غير مسموح/, "says pets are not allowed")]]]],
+  ["ar-pets", "ar", [["هل تقبلون الحيوانات الأليفة؟", [arabic, has(/لا يُسمح|لا يسمح|غير مسموح|ممنوع|(ما|لا) (نقدر )?نستقبل|(ما|لا) نقبل/, "says pets are not allowed")]]]],
   ["ar-airport", "ar", [["وش أقرب فرع للمطار في جدة؟", [arabic]]]],
   ["ar-invoice", "ar", [["عندي شكوى بخصوص الفاتورة، انخصم مني مبلغ زيادة", [arabic, has(PHONE, "gives 920019474")]]]],
   ["ar-checkout", "ar", [["متى وقت تسجيل المغادرة؟ وهل ممكن أطلع متأخر؟", [arabic, has(/12/, "gives 12:00 check-out")]]]],
