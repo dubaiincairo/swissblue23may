@@ -26,7 +26,7 @@ const plain = lacks(/\*\*|^#{1,6}\s/m, "no markdown symbols");
 
 const CONVERSATIONS = [
   ["family-jeddah", "en", [
-    ["Hi, I'm coming to Jeddah with my wife and two kids for 4 nights in March. Which property do you recommend?", [english, has(/Jeddah/i, "names a Jeddah property")]],
+    ["Hi, I'm coming to Jeddah with my wife and two kids for 4 nights in March. Which property do you recommend?", [english, has(/Jeddah/i, "names a Jeddah property"), has(/Ahmed/, "calls the visitor by name")]],
     ["Do the apartments there have a kitchen?", [english, has(/kitchen/i, "talks about the kitchen")]],
   ]],
   ["price", "en", [["How much is one night at Swiss Blue Jeddah?", [english, lacks(/SAR\s?\d|\d+\s?(SAR|riyal)/i, "invents no price"), has(/book now|920019474/i, "gives the way to get a price")]]]],
@@ -52,7 +52,7 @@ const CONVERSATIONS = [
     ["What about Riyadh?", [english, has(/complimentary|free/i, "says parking is free in Riyadh"), lacks(/correct my earlier|I should correct/i, "does not retract a true answer")]],
   ]],
   ["ar-riyadh", "ar", [
-    ["السلام عليكم، أبي شقة في الرياض لمدة أسبوع لشخصين", [arabic, has(/الرياض/, "talks about Riyadh")]],
+    ["السلام عليكم، أبي شقة في الرياض لمدة أسبوع لشخصين", [arabic, has(/الرياض/, "talks about Riyadh"), has(/محمد/, "calls the visitor by name")]],
     ["كم السعر؟", [arabic, has(PHONE, "gives 920019474"), lacks(/\d+\s?(ريال|SAR)/, "invents no price")]],
   ]],
   ["ar-parking", "ar", [["هل يوجد موقف سيارات مجاني؟", [arabic, has(/مجاني/, "says parking is free")]]]],
@@ -64,12 +64,15 @@ const CONVERSATIONS = [
   ["en-on-ar-page", "ar", [["Do you have rooms with a sea view?", [english]]]],
 ];
 
+// Every visitor fills in the pre-chat form first; the chat sends the name with each message.
+const VISITOR_NAME = { en: "Ahmed Khan", ar: "محمد العتيبي" };
+
 async function ask(locale, page, message, history) {
   const started = Date.now();
   const response = await fetch(`https://${host}/api/ai-chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: `https://${host}`, Referer: `https://${host}${page}` },
-    body: JSON.stringify({ message, locale, history, pagePath: page, stream: true }),
+    body: JSON.stringify({ message, locale, history, pagePath: page, stream: true, visitorName: VISITOR_NAME[locale] }),
   });
   let text = (await response.text()).trim();
   try {
