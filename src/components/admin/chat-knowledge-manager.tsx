@@ -18,6 +18,8 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
   const [busy, setBusy] = useState<"load" | "url" | "file" | string | null>("load");
   const [message, setMessage] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  // Set while the file picker is open to upload a PDF again for an entry from before the move from OpenAI.
+  const replaceIdRef = useRef<string | null>(null);
   const ar = language === "ar";
 
   const refresh = useCallback(async () => {
@@ -84,16 +86,20 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
   }
 
   async function addFile(file: File) {
+    const replaceId = replaceIdRef.current;
+    replaceIdRef.current = null;
     if (busy) return;
     setBusy("file");
-    setMessage("");
+    setMessage(ar ? "جار قراءة الملف. قد يستغرق الملف الطويل بضع دقائق." : "Reading the PDF. A long file can take a few minutes.");
     const form = new FormData();
     form.set("file", file);
+    if (replaceId) form.set("replaceId", replaceId);
     try {
       const response = await fetch("/api/admin/chat-knowledge", { method: "POST", body: form });
+      if (response.status === 413) throw new Error(ar ? "حجم الملف أكبر من 4 ميجابايت." : "The PDF is larger than 4 MB.");
       const data = (await response.json()) as { source?: ChatKnowledgeSource; error?: string };
       if (!response.ok || !data.source) throw new Error(data.error || "Could not upload the PDF.");
-      setSources((current) => [data.source!, ...current]);
+      setSources((current) => [data.source!, ...current.filter((item) => item.id !== replaceId)]);
       setMessage(ar ? "تمت إضافة ملف PDF إلى قاعدة المعرفة." : "The PDF was added to the knowledge base.");
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Could not upload the PDF.");
@@ -101,6 +107,33 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
       setBusy(null);
       if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  async function reimportLink(source: ChatKnowledgeSource) {
+    if (busy) return;
+    setBusy(source.id);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/chat-knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reimportId: source.id }),
+      });
+      const data = (await response.json()) as { source?: ChatKnowledgeSource; error?: string };
+      if (!response.ok || !data.source) throw new Error(data.error || "Could not re-import the link.");
+      setSources((current) => current.map((item) => (item.id === source.id ? data.source! : item)));
+      setMessage(ar ? "تمت إعادة استيراد الرابط." : "The link was imported again.");
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Could not re-import the link.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function uploadAgain(source: ChatKnowledgeSource) {
+    if (busy) return;
+    replaceIdRef.current = source.id;
+    fileRef.current?.click();
   }
 
   async function removeSource(source: ChatKnowledgeSource) {
@@ -125,7 +158,7 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
       <div className="admin-knowledge-empty" role="status">
         <Database aria-hidden="true" size={26} />
         <strong>{ar ? "قاعدة المعرفة غير مهيأة" : "Knowledge base is not configured"}</strong>
-        <p>{ar ? "أضف OPENAI_VECTOR_STORE_ID ومفتاح OpenAI ورمز الكتابة في Sanity إلى بيئة Vercel." : "Add OPENAI_VECTOR_STORE_ID, the OpenAI key, and the Sanity write token to the Vercel environment."}</p>
+        <p>{ar ? "أضف مفتاح Claude ‏(ANTHROPIC_API_KEY) ورمز الكتابة في Sanity إلى بيئة Vercel." : "Add the Claude key (ANTHROPIC_API_KEY) and the Sanity write token to the Vercel environment."}</p>
       </div>
     );
   }
@@ -136,7 +169,7 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
         <Database aria-hidden="true" size={22} />
         <div>
           <strong>{ar ? "مصادر معتمدة للمساعد" : "Approved assistant sources"}</strong>
-          <p>{ar ? "أضف روابط عامة أو ملفات PDF موثوقة. يبحث المساعد في هذه المصادر قبل صياغة الإجابة." : "Add trusted public links or PDFs. The assistant searches these sources before composing an answer."}</p>
+          <p>{ar ? "أضف روابط عامة أو ملفات PDF موثوقة. يحفظ النظام نصها، ويستخدم المساعد المقاطع المتعلقة بكل سؤال عند صياغة الإجابة." : "Add trusted public links or PDFs. Their text is saved, and the assistant uses the passages that match each question when it answers."}</p>
         </div>
       </div>
 
@@ -162,13 +195,17 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void addFile(file);
+              else replaceIdRef.current = null;
             }}
           />
-          <button type="button" className="admin-knowledge-file-button" onClick={() => fileRef.current?.click()} disabled={Boolean(busy)}>
+          <button type="button" className="admin-knowledge-file-button" onClick={() => {
+            replaceIdRef.current = null;
+            fileRef.current?.click();
+          }} disabled={Boolean(busy)}>
             <FileUp aria-hidden="true" size={17} />
-            {busy === "file" ? (ar ? "جار الرفع" : "Uploading") : ar ? "رفع ملف PDF" : "Upload PDF"}
+            {busy === "file" ? (ar ? "جار القراءة" : "Reading") : ar ? "رفع ملف PDF" : "Upload PDF"}
           </button>
-          <small>{ar ? "الحد الأقصى 12 ميجابايت" : "Maximum 12 MB"}</small>
+          <small>{ar ? "الحد الأقصى 4 ميجابايت" : "Maximum 4 MB"}</small>
         </div>
       </div>
 
@@ -194,10 +231,25 @@ export function ChatKnowledgeManager({ language }: { language: Language }) {
               <div>
                 <strong>{source.title}</strong>
                 {source.sourceUrl ? <a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceUrl}</a> : null}
-                <small>{new Intl.DateTimeFormat(ar ? "ar-SA" : "en", { dateStyle: "medium" }).format(new Date(source.createdAt))}</small>
+                <small>
+                  {new Intl.DateTimeFormat(ar ? "ar-SA" : "en", { dateStyle: "medium" }).format(new Date(source.createdAt))}
+                  {source.characters ? ` · ${new Intl.NumberFormat(ar ? "ar-SA" : "en").format(source.characters)} ${ar ? "حرف" : "characters"}` : ""}
+                </small>
+                {source.status === "reimport" ? (
+                  <button
+                    type="button"
+                    className="admin-knowledge-reimport"
+                    onClick={() => (source.sourceUrl ? void reimportLink(source) : uploadAgain(source))}
+                    disabled={Boolean(busy)}
+                  >
+                    {source.sourceUrl
+                      ? busy === source.id ? (ar ? "جار الاستيراد" : "Importing") : ar ? "إعادة استيراد الرابط" : "Import the link again"
+                      : ar ? "ارفع ملف PDF نفسه مرة أخرى" : "Upload the same PDF again"}
+                  </button>
+                ) : null}
               </div>
-              <span className={`admin-knowledge-status is-${source.status}`}>
-                {source.status === "completed" ? (ar ? "جاهز" : "Ready") : source.status === "failed" ? (ar ? "فشل" : "Failed") : ar ? "جار التجهيز" : "Processing"}
+              <span className={`admin-knowledge-status ${source.status === "ready" ? "is-completed" : "is-failed"}`}>
+                {source.status === "ready" ? (ar ? "جاهز" : "Ready") : ar ? "يحتاج إعادة استيراد" : "Needs re-import"}
               </span>
               <button type="button" className="admin-knowledge-remove" aria-label={ar ? `حذف ${source.title}` : `Remove ${source.title}`} title={ar ? "حذف" : "Remove"} onClick={() => void removeSource(source)} disabled={Boolean(busy)}>
                 <Trash2 aria-hidden="true" size={17} />

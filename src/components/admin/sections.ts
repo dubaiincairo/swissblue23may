@@ -991,6 +991,7 @@ export const arabicFieldLabels: Record<string, string> = {
   corporate: "طلب شركات",
   career: "استفسار وظيفي",
   support: "دعم الضيوف",
+  complaint: "تقديم شكوى",
   accept: "زر القبول",
   decline: "زر الرفض",
   policy: "نص رابط السياسة",

@@ -8739,6 +8739,24 @@ html[dir="rtl"] .sb-ai-chat-header {
   color: #b42318;
 }
 
+.admin-knowledge-reimport {
+  justify-self: start;
+  background: none;
+  border: 0;
+  color: var(--primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.admin-knowledge-reimport:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .admin-knowledge-remove:hover {
   background: #fff1f0;
   border-color: #fecdca;

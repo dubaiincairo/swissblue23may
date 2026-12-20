@@ -1555,12 +1555,14 @@ const chatAssistant = {
     corporate: "طلب شركات",
     career: "استفسار وظيفي",
     support: "التحدث مع موظف",
+    complaint: "تقديم شكوى",
   },
   leadComplete: {
     booking: "تم إرسال طلب الحجز إلى فريق الحجوزات. سيتواصل معك قريباً.",
     corporate: "تم إرسال طلب الشركات إلى فريق الحجوزات. سيتواصل معك قريباً.",
     career: "تم إرسال طلبك إلى فريق التوظيف. سيتواصل معك قريباً.",
     support: "تم إرسال طلب التواصل إلى فريق الحجوزات مع ملخص المحادثة. سيتواصل معك الفريق قريباً.",
+    complaint: "وصلتنا شكواك، وبيتواصل معك فريق علاقات الضيوف في أقرب وقت. وللحالات العاجلة اتصل على 920019474.",
   },
 };
 
@@ -1580,6 +1582,7 @@ const chatAssistantEn = {
     corporate: "Corporate help",
     career: "Career help",
     support: "Speak to the team",
+    complaint: "Make a complaint",
   },
   leadComplete: {
     booking:
@@ -1590,6 +1593,8 @@ const chatAssistantEn = {
       "Your career enquiry has been sent to the careers team. They will contact you shortly.",
     support:
       "Your request and conversation summary have been sent to reservations. The team will contact you shortly.",
+    complaint:
+      "We have received your complaint. Our guest relations team will contact you as soon as possible. For anything urgent, call 920019474.",
   },
 };
 
