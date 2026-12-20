@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { CONSENT_EVENT, CONSENT_STORAGE_KEY } from "@/lib/consent";
 import AiChatLeadForm from "@/components/ai-chat-lead-form";
+import AiChatVisitorForm, { readChatVisitor, type ChatVisitor } from "@/components/ai-chat-visitor-form";
 import { detectChatLeadKind, type ChatLeadKind } from "@/lib/chat-leads";
 import { trackAnalyticsEvent } from "@/lib/analytics-events";
 
@@ -174,6 +175,10 @@ function getAssistantCopy(locale: ChatLocale, settings?: AssistantSettings): Ass
   };
 }
 
+function firstName(name: string) {
+  return name.split(" ")[0] || name;
+}
+
 function isAdminPath(pathname: string | null) {
   return Boolean(
     pathname === "/admin" ||
@@ -226,6 +231,7 @@ export default function AiChatWidget({
   const [streamStarted, setStreamStarted] = useState(false);
   const [sessionNudged, setSessionNudged] = useState(false);
   const [activeLead, setActiveLead] = useState<ActiveLead | null>(null);
+  const [visitor, setVisitor] = useState<ChatVisitor | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -241,6 +247,7 @@ export default function AiChatWidget({
     function checkConsent() {
       try {
         setConsentResolved(Boolean(window.localStorage.getItem(CONSENT_STORAGE_KEY)));
+        setVisitor(readChatVisitor());
       } catch {
         setConsentResolved(true);
       }
@@ -251,8 +258,8 @@ export default function AiChatWidget({
   }, []);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open && visitor) inputRef.current?.focus();
+  }, [open, visitor]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -333,7 +340,7 @@ export default function AiChatWidget({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = message.replace(/\s+/g, " ").trim();
-    if (!text || sending) return;
+    if (!text || sending || !visitor) return;
 
     setMessage("");
     setError("");
@@ -352,7 +359,7 @@ export default function AiChatWidget({
       const response = await fetch("/api/ai-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, locale, history, pagePath: pathname, stream: true }),
+        body: JSON.stringify({ message: text, locale, history, pagePath: pathname, stream: true, visitorName: visitor.name }),
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -420,15 +427,25 @@ export default function AiChatWidget({
                 kind={activeLead.kind}
                 locale={locale}
                 initialRequest={activeLead.initialRequest}
+                initialName={visitor?.name}
+                initialContact={visitor?.phone}
                 transcript={messages.slice(-8).map((item) => `${item.role}: ${item.text}`).join("\n")}
                 onCancel={() => setActiveLead(null)}
                 onComplete={completeLead}
+              />
+            ) : !visitor ? (
+              <AiChatVisitorForm
+                locale={locale}
+                onComplete={(details) => {
+                  setVisitor(details);
+                  window.requestAnimationFrame(() => inputRef.current?.focus());
+                }}
               />
             ) : (
               <>
                 <div className="sb-ai-chat-welcome">
                   <Image className="sb-ai-chat-welcome-avatar" src={copy.avatar} alt="" aria-hidden="true" width={32} height={32} />
-                  <p>{copy.welcome}</p>
+                  <p>{isArabic ? `هلا والله ${firstName(visitor.name)}! ` : `Hi ${firstName(visitor.name)}! `}{copy.welcome}</p>
                 </div>
                 {messages.length === 0 ? (
                   <div className="sb-ai-chat-actions" aria-label={isArabic ? "طرق يمكننا مساعدتك بها" : "Ways we can help"}>
@@ -464,9 +481,9 @@ export default function AiChatWidget({
               lang={isArabic ? "ar" : "en"}
               rows={1}
               maxLength={800}
-              disabled={sending || Boolean(activeLead)}
+              disabled={sending || Boolean(activeLead) || !visitor}
             />
-            <button type="submit" className="sb-ai-chat-send" aria-label={copy.send} disabled={sending || Boolean(activeLead) || !message.trim()}>
+            <button type="submit" className="sb-ai-chat-send" aria-label={copy.send} disabled={sending || Boolean(activeLead) || !visitor || !message.trim()}>
               <SendIcon />
             </button>
           </form>

@@ -65,13 +65,15 @@ type Props = {
   onCancel: () => void;
   onComplete: (kind: ChatLeadKind) => void;
   initialRequest?: string;
+  initialName?: string;
+  initialContact?: string;
   transcript?: string;
 };
 
-export default function AiChatLeadForm({ kind, locale, onCancel, onComplete, initialRequest = "", transcript = "" }: Props) {
+export default function AiChatLeadForm({ kind, locale, onCancel, onComplete, initialRequest = "", initialName = "", initialContact = "", transcript = "" }: Props) {
   const copy = COPY[locale];
-  const [fullName, setFullName] = useState("");
-  const [contact, setContact] = useState("");
+  const [fullName, setFullName] = useState(initialName);
+  const [contact, setContact] = useState(initialContact);
   const [request, setRequest] = useState(initialRequest);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
