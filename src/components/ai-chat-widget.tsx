@@ -442,6 +442,7 @@ export default function AiChatWidget({
             ) : !visitor ? (
               <AiChatVisitorForm
                 locale={locale}
+                pagePath={pathname ?? ""}
                 onComplete={(details) => {
                   setVisitor(details);
                   window.requestAnimationFrame(() => inputRef.current?.focus());
