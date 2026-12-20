@@ -191,7 +191,7 @@ export function fastWebsiteAnswer(
 
   if (locale === "ar") {
     const details = unitList.length ? `\n\nالفئات:\n- ${unitList.join("\n- ")}` : "";
-    return `${property.title} في ${property.city ?? "سويس بلو"} تضم ${property.units ?? "عدة وحدات"}.${details}\n\nهذا هو حجم المنشأة، أما التوفر الفعلي فيعتمد على تاريخ الإقامة. يرجى استخدام زر الحجز أو التواصل مع فريق الحجوزات للتأكد.`;
+    return `${property.title} في ${property.city ?? "سويس بلو"} فيه ${property.units ?? "عدة وحدات"}.${details}\n\nهذا حجم الفرع، أما التوفر فيعتمد على تواريخ إقامتك. تقدر تشوفه من زر احجز الآن، أو تكلمنا على 920019474.`;
   }
 
   const details = unitList.length ? `\n\nUnit types:\n- ${unitList.join("\n- ")}` : "";
@@ -547,6 +547,6 @@ Visitor's name (from the chat form): ${visitorName}` : ""}`;
 
 export function unsupportedAnswer(locale: ChatLocale) {
   return locale === "ar"
-    ? "لا أملك حالياً معلومة موثقة عن هذا الطلب. يرجى التواصل مع فريق الحجوزات للتأكد من التفاصيل والتوافر."
+    ? "ما عندي معلومة أكيدة عن هذا الطلب، وأفضل شي تكلم فريق الحجوزات على 920019474 (اتصال أو واتساب) أو reservations@swissblue.sa، ويأكدون لك التفاصيل."
     : "I do not have verified details for that request right now. Please contact reservations to confirm the latest information and availability.";
 }
