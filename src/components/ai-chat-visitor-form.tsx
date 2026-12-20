@@ -18,8 +18,8 @@ const COPY: Record<ChatLocale, {
   phoneError: string;
 }> = {
   en: {
-    title: "Before we start",
-    intro: "Please share your name and mobile number so I can help you better.",
+    title: "Welcome to Swiss Blue",
+    intro: "I'm Sarah. Share your name and mobile number and I'll be right with you.",
     name: "Your name",
     phone: "Mobile number",
     submit: "Start chat",
@@ -27,8 +27,8 @@ const COPY: Record<ChatLocale, {
     phoneError: "Please enter a valid mobile number, for example 05XXXXXXXX.",
   },
   ar: {
-    title: "قبل ما نبدأ",
-    intro: "حياك الله، اكتب اسمك ورقم جوالك عشان أقدر أخدمك بشكل أفضل.",
+    title: "حياك الله في سويس بلو",
+    intro: "معك سارة، اكتب اسمك ورقم جوالك وأكون في خدمتك.",
     name: "اسمك",
     phone: "رقم الجوال",
     submit: "ابدأ المحادثة",
