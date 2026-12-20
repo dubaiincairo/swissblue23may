@@ -893,7 +893,7 @@ export const faqCategoriesEn = [
       },
       {
         "question": "How can I send feedback or a complaint?",
-        "answer": "You may contact the property management, reservations team, or guest support channels. Official tourism complaints may also be submitted through the Ministry of Tourism channel 930."
+        "answer": "Please call our unified number 920019474 to share feedback or a complaint, and our guest relations team will follow up with you."
       },
       {
         "question": "Who should I contact if I face an issue during my stay?",
