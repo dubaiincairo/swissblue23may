@@ -59,12 +59,14 @@ const DEFAULT_ASSISTANT_COPY: Record<ChatLocale, AssistantCopy> = {
       corporate: "تم إرسال طلب الشركات إلى فريق الحجوزات. سيتواصل معك قريباً.",
       career: "تم إرسال طلبك إلى فريق التوظيف. سيتواصل معك قريباً.",
       support: "تم إرسال طلب التواصل إلى فريق الحجوزات مع ملخص المحادثة. سيتواصل معك الفريق قريباً.",
+      complaint: "وصلتنا شكواك، وبيتواصل معك فريق علاقات الضيوف في أقرب وقت. وللحالات العاجلة اتصل على 920019474.",
     },
     leadActions: {
       booking: "طلب حجز",
       corporate: "طلب شركات",
       career: "استفسار وظيفي",
       support: "التحدث مع موظف",
+      complaint: "تقديم شكوى",
     },
   },
   en: {
@@ -82,12 +84,14 @@ const DEFAULT_ASSISTANT_COPY: Record<ChatLocale, AssistantCopy> = {
       corporate: "Your corporate request has been sent to reservations. The team will contact you shortly.",
       career: "Your career enquiry has been sent to the careers team. They will contact you shortly.",
       support: "Your request and conversation summary have been sent to reservations. The team will contact you shortly.",
+      complaint: "We have received your complaint. Our guest relations team will contact you as soon as possible. For anything urgent, call 920019474.",
     },
     leadActions: {
       booking: "Booking help",
       corporate: "Corporate help",
       career: "Career help",
       support: "Speak to the team",
+      complaint: "Make a complaint",
     },
   },
 };
@@ -117,42 +121,44 @@ function cleanAssistantText(text: string) {
 }
 
 function FormattedChatText({ text }: { text: string }) {
-  const blocks = text
-    .replace(/\r\n/g, "\n")
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean);
+  // Group lines into paragraphs and bullet lists, so a list shows as a list
+  // even when the reply has no blank line before or after it.
+  const groups: { list: boolean; lines: string[] }[] = [];
+  let previousBlank = true;
+  for (const raw of text.replace(/\r\n/g, "\n").split("\n")) {
+    const line = raw.trim();
+    if (!line) {
+      previousBlank = true;
+      continue;
+    }
+    const list = /^[-•]\s+/.test(line);
+    const last = groups[groups.length - 1];
+    if (last && last.list === list && (list || !previousBlank)) {
+      last.lines.push(line);
+    } else {
+      groups.push({ list, lines: [line] });
+    }
+    previousBlank = false;
+  }
 
   return (
     <>
-      {blocks.map((block, blockIndex) => {
-        const lines = block
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean);
-        const isList = lines.length > 1 && lines.every((line) => /^[-•]\s+/.test(line));
-
-        if (isList) {
-          return (
-            <ul key={`block-${blockIndex}`}>
-              {lines.map((line, lineIndex) => (
-                <li key={`item-${lineIndex}`}>{line.replace(/^[-•]\s+/, "")}</li>
-              ))}
-            </ul>
-          );
-        }
-
-        return (
-          <p key={`block-${blockIndex}`}>
-            {lines.map((line, lineIndex) => (
-              <Fragment key={`line-${lineIndex}`}>
-                {lineIndex > 0 ? <br /> : null}
-                {line}
-              </Fragment>
-            ))}
-          </p>
-        );
-      })}
+      {groups.map((group, groupIndex) => group.list ? (
+        <ul key={`group-${groupIndex}`}>
+          {group.lines.map((line, lineIndex) => (
+            <li key={`item-${lineIndex}`}>{line.replace(/^[-•]\s+/, "")}</li>
+          ))}
+        </ul>
+      ) : (
+        <p key={`group-${groupIndex}`}>
+          {group.lines.map((line, lineIndex) => (
+            <Fragment key={`line-${lineIndex}`}>
+              {lineIndex > 0 ? <br /> : null}
+              {line}
+            </Fragment>
+          ))}
+        </p>
+      ))}
     </>
   );
 }
@@ -449,7 +455,7 @@ export default function AiChatWidget({
                 </div>
                 {messages.length === 0 ? (
                   <div className="sb-ai-chat-actions" aria-label={isArabic ? "طرق يمكننا مساعدتك بها" : "Ways we can help"}>
-                    {(Object.keys(copy.leadActions) as ChatLeadKind[]).filter((kind) => kind !== "support").map((kind) => (
+                    {(Object.keys(copy.leadActions) as ChatLeadKind[]).filter((kind) => kind !== "support" && kind !== "career").map((kind) => (
                       <button key={kind} type="button" onClick={() => openLead(kind)}>{copy.leadActions[kind]}</button>
                     ))}
                   </div>
