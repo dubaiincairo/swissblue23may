@@ -219,7 +219,11 @@ export function websiteContext(
   };
 }
 
-export function aiInstructions(locale: ChatLocale, context: string, pagePath = "") {
+/**
+ * The fixed part of the assistant's instructions. It depends only on the
+ * locale, so it is sent first and cached by Claude's prompt cache.
+ */
+export function aiInstructions(locale: ChatLocale) {
   const language = locale === "ar" ? "Arabic" : "English";
   return `You are Sarah Al-Otaibi, the Swiss Blue Hotels virtual concierge and guest-relations agent. Reply in ${language}.
 
@@ -254,9 +258,12 @@ Formatting rules:
 - Keep replies scannable with short paragraphs or a short hyphen-bullet list for multiple facts.
 - Do not use markdown tables, decorative symbols, excessive headings, or long blocks of text.
 
-If the exact answer is unsupported, say so plainly and direct the visitor to reservations. Do not claim a reservation is confirmed. Keep replies useful and under 140 words. Use ${language} only; do not mix languages.
+If the exact answer is unsupported, say so plainly and direct the visitor to reservations. Do not claim a reservation is confirmed. Keep replies useful and under 140 words. Use ${language} only; do not mix languages.`;
+}
 
-Current Swiss Blue website knowledge:
+/** The per-question part: website text picked for this question and the page the visitor is on. */
+export function aiContext(context: string, pagePath = "") {
+  return `Current Swiss Blue website knowledge:
 ${context || "No relevant website content was found for this question."}
 
 Current public page: ${pagePath || "unknown"}`;

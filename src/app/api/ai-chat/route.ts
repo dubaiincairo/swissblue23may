@@ -1,5 +1,7 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import {
+  aiContext,
   aiInstructions,
   fastWebsiteAnswer,
   type ChatLocale,
@@ -15,85 +17,16 @@ export const dynamic = "force-dynamic";
 const MAX_MESSAGE_CHARS = 800;
 const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_TURN_CHARS = 800;
-const MAX_OUTPUT_TOKENS = 520;
+// Claude Opus 5.5 always thinks before it answers, and thinking counts toward
+// max_tokens, so this is a safety ceiling, not the reply length. The prompt
+// keeps replies under 140 words.
+const MAX_OUTPUT_TOKENS = 4_000;
+const REQUEST_TIMEOUT_MS = 25_000;
+const DEFAULT_MODEL = "claude-opus-5-5";
+// On a safety-classifier decline, the API retries on a suitable model inside the same call.
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const DAY_SECONDS = 24 * 60 * 60;
 const MONTH_SECONDS = 30 * DAY_SECONDS;
-
-const DOCUMENT_SEARCH_TERMS = [
-  "policy",
-  "policies",
-  "cancel",
-  "cancellation",
-  "refund",
-  "check-in",
-  "check in",
-  "checkout",
-  "check out",
-  "breakfast",
-  "parking",
-  "wifi",
-  "wi-fi",
-  "smoking",
-  "pet",
-  "pets",
-  "deposit",
-  "payment",
-  "invoice",
-  "manager",
-  "complaint",
-  "problem",
-  "issue",
-  "corporate",
-  "contract",
-  "job",
-  "career",
-  "room type",
-  "room types",
-  "suite",
-  "bed",
-  "beds",
-  "occupancy",
-  "adult",
-  "adults",
-  "child",
-  "children",
-  "room size",
-  "سياسة",
-  "سياسات",
-  "الغاء",
-  "إلغاء",
-  "استرداد",
-  "دخول",
-  "مغادرة",
-  "فطور",
-  "افطار",
-  "إفطار",
-  "مواقف",
-  "واي فاي",
-  "تدخين",
-  "حيوان",
-  "حيوانات",
-  "دفع",
-  "فاتورة",
-  "مدير",
-  "شكوى",
-  "مشكلة",
-  "شركات",
-  "عقد",
-  "وظيفة",
-  "توظيف",
-  "نوع الغرفه",
-  "انواع الغرف",
-  "جناح",
-  "سرير",
-  "اسره",
-  "اشغال",
-  "بالغ",
-  "بالغين",
-  "طفل",
-  "اطفال",
-  "مساحه الغرفه",
-];
 
 const ADVANCED_CONVERSATION_TERMS = [
   "complaint", "complain", "disappointed", "unacceptable", "angry", "upset", "frustrated", "refund",
@@ -110,19 +43,17 @@ const FOLLOW_UP_TERMS = [
   "كمان", "طيب", "وماذا", "ماذا عن", "اي واحد", "أي واحد", "ليه", "لماذا",
 ];
 
-type OpenAIResponse = {
-  output_text?: string;
-  output?: Array<{
-    type?: string;
-    content?: Array<{ type?: string; text?: string }>;
-  }>;
-};
-
 type ChatComplexity = "routine" | "advanced";
+type ChatEffort = "low" | "medium";
 
 function asPositiveInt(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** New CHAT_* names, falling back to the OPENAI_CHAT_* names already set on Vercel. */
+function limitSetting(name: string, fallback: number) {
+  return asPositiveInt(process.env[`CHAT_${name}`] ?? process.env[`OPENAI_CHAT_${name}`], fallback);
 }
 
 function localized(locale: ChatLocale, english: string, arabic: string) {
@@ -136,12 +67,6 @@ function normalizeIntent(value: string) {
     .replace(/[إأآ]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه");
-}
-
-function shouldSearchDocuments(message: string, hasRelevantWebsiteSource: boolean) {
-  if (!hasRelevantWebsiteSource) return true;
-  const normalized = normalizeIntent(message);
-  return DOCUMENT_SEARCH_TERMS.some((term) => normalized.includes(normalizeIntent(term)));
 }
 
 function containsAnyNormalized(value: string, terms: string[]) {
@@ -185,36 +110,19 @@ function cleanHistory(value: unknown): ChatTurn[] {
     });
 }
 
-function inputTurns(history: ChatTurn[], message: string) {
+function inputMessages(history: ChatTurn[], message: string): Anthropic.Beta.BetaMessageParam[] {
+  // Claude's conversation must open with the visitor. The widget's history
+  // starts with Sarah's greeting, so leading assistant turns are dropped.
+  const firstUser = history.findIndex((turn) => turn.role === "user");
+  const turns = firstUser === -1 ? [] : history.slice(firstUser);
   return [
-    ...history.map((turn) => ({ role: turn.role, content: turn.content })),
+    ...turns.map((turn) => ({ role: turn.role, content: turn.content })),
     { role: "user" as const, content: message },
   ];
 }
 
-function selectedModel(complexity: ChatComplexity) {
-  if (complexity === "advanced") {
-    return process.env.OPENAI_CHAT_ADVANCED_MODEL?.trim() || "gpt-5.1";
-  }
-  return process.env.OPENAI_CHAT_MODEL?.trim() || "gpt-5-mini";
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function responseText(payload: OpenAIResponse) {
-  if (typeof payload.output_text === "string" && payload.output_text.trim()) {
-    return payload.output_text.trim();
-  }
-
-  return (payload.output ?? [])
-    .flatMap((item) => item.content ?? [])
-    .filter((part) => (part.type === "output_text" || part.type === "text" || !part.type) && typeof part.text === "string")
-    .map((part) => part.text?.trim())
-    .filter((part): part is string => Boolean(part))
-    .join("\n")
-    .trim();
 }
 
 function sameOrigin(request: Request) {
@@ -237,153 +145,148 @@ function plainTextAnswer(answer: string) {
   });
 }
 
-async function requestOpenAiAnswer({
-  message,
-  history,
-  locale,
-  context,
-  pagePath,
-  model,
-  reasoningEffort,
-  tools,
-  signal,
-}: {
-  message: string;
-  history: ChatTurn[];
-  locale: ChatLocale;
-  context: string;
-  pagePath: string;
-  model: string;
-  reasoningEffort: "minimal" | "low";
-  tools?: Array<{ type: "file_search"; vector_store_ids: string[]; max_num_results: number }>;
-  signal: AbortSignal;
-}) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      instructions: aiInstructions(locale, context, pagePath),
-      input: inputTurns(history, message),
-      reasoning: { effort: reasoningEffort },
-      max_output_tokens: MAX_OUTPUT_TOKENS,
-      store: false,
-      ...(tools ? { tools } : {}),
-    }),
-    cache: "no-store",
-    signal,
-  });
-
-  if (!response.ok) {
-    return { ok: false as const, status: response.status };
-  }
-
-  const payload = (await response.json()) as OpenAIResponse;
-  return { ok: true as const, answer: responseText(payload) };
+let cachedClient: Anthropic | null = null;
+function claudeClient() {
+  // The SDK reads ANTHROPIC_API_KEY. One quick retry, inside the visitor's wait.
+  cachedClient ??= new Anthropic({ timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 });
+  return cachedClient;
 }
 
-async function requestOpenAiStream({
+function chatRequest({
   message,
   history,
   locale,
   context,
   pagePath,
-  model,
-  reasoningEffort,
-  tools,
-  signal,
+  effort,
 }: {
   message: string;
   history: ChatTurn[];
   locale: ChatLocale;
   context: string;
   pagePath: string;
-  model: string;
-  reasoningEffort: "minimal" | "low";
-  tools?: Array<{ type: "file_search"; vector_store_ids: string[]; max_num_results: number }>;
-  signal: AbortSignal;
+  effort: ChatEffort;
 }) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      instructions: aiInstructions(locale, context, pagePath),
-      input: inputTurns(history, message),
-      reasoning: { effort: reasoningEffort },
-      max_output_tokens: MAX_OUTPUT_TOKENS,
-      store: false,
-      stream: true,
-      ...(tools ? { tools } : {}),
-    }),
-    cache: "no-store",
-    signal,
-  });
+  return {
+    model: process.env.CLAUDE_CHAT_MODEL?.trim() || DEFAULT_MODEL,
+    max_tokens: MAX_OUTPUT_TOKENS,
+    // Stable instructions first, cached; the per-question website text after the cache breakpoint.
+    system: [
+      { type: "text" as const, text: aiInstructions(locale), cache_control: { type: "ephemeral" as const } },
+      { type: "text" as const, text: aiContext(context, pagePath) },
+    ],
+    messages: inputMessages(history, message),
+    output_config: { effort },
+    betas: [FALLBACK_BETA],
+    fallbacks: "default" as const,
+  };
+}
 
-  if (!response.ok || !response.body) {
-    return { ok: false as const, status: response.status || 502 };
+/** Log the failure (status and request id only, never the conversation) and map it to an HTTP status. */
+function failureStatus(error: unknown) {
+  if (error instanceof Anthropic.APIError) {
+    console.error("[ai-chat] Claude API error", {
+      status: error.status,
+      type: error.type,
+      requestId: error.requestID,
+      message: error.message,
+    });
+    if (error instanceof Anthropic.RateLimitError) return 429;
+    if (error instanceof Anthropic.APIConnectionError) return 503;
+    return 502;
+  }
+  console.error("[ai-chat] unexpected error", error instanceof Error ? error.message : error);
+  return 503;
+}
+
+function failureResponse(locale: ChatLocale, status: number) {
+  const error = status === 429
+    ? localized(locale, "The assistant is busy right now. Please try again shortly.", "المساعد مشغول حالياً. يرجى المحاولة بعد قليل.")
+    : localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "المساعد غير متاح مؤقتاً. يرجى المحاولة بعد قليل.");
+  return NextResponse.json({ error }, { status });
+}
+
+function finalText(message: Anthropic.Beta.BetaMessage) {
+  if (message.stop_reason === "refusal") return "";
+  return message.content
+    .flatMap((block) => (block.type === "text" ? [block.text] : []))
+    .join("")
+    .trim();
+}
+
+async function answerOnce(params: ReturnType<typeof chatRequest>) {
+  const message = await claudeClient().beta.messages.create(params);
+  return finalText(message);
+}
+
+/**
+ * Streams only the reply text, as plain text, which is what the widget reads.
+ * The first piece of text is awaited before the response starts, so an API
+ * error still returns a proper HTTP status and message to the widget.
+ */
+async function answerStream(params: ReturnType<typeof chatRequest>, locale: ChatLocale) {
+  const stream = claudeClient().beta.messages.stream(params);
+  const events = stream[Symbol.asyncIterator]();
+
+  async function nextText(): Promise<string | null> {
+    while (true) {
+      const { done, value } = await events.next();
+      if (done) return null;
+      if (value.type === "content_block_delta" && value.delta.type === "text_delta" && value.delta.text) {
+        return value.delta.text;
+      }
+    }
   }
 
-  const source = response.body;
+  const first = await nextText();
+  if (first === null) {
+    const message = await stream.finalMessage();
+    if (message.stop_reason === "refusal") {
+      console.warn("[ai-chat] Claude declined", { category: message.stop_details?.category ?? null });
+    }
+    return plainTextAnswer(unsupportedAnswer(locale));
+  }
+
   const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const reader = source.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(first));
+    },
+    async pull(controller) {
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-
-          let boundary = buffer.indexOf("\n\n");
-          while (boundary >= 0) {
-            const event = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
-            for (const line of event.split("\n")) {
-              if (!line.startsWith("data:")) continue;
-              const data = line.slice(5).trim();
-              if (!data || data === "[DONE]") continue;
-              try {
-                const payload = JSON.parse(data) as { type?: string; delta?: string };
-                if (payload.type === "response.output_text.delta" && typeof payload.delta === "string") {
-                  controller.enqueue(encoder.encode(payload.delta));
-                }
-              } catch {
-                // Ignore non-JSON SSE bookkeeping events.
-              }
-            }
-            boundary = buffer.indexOf("\n\n");
-          }
+        const text = await nextText();
+        if (text === null) {
+          controller.close();
+          return;
         }
-        controller.close();
+        controller.enqueue(encoder.encode(text));
       } catch (error) {
+        failureStatus(error);
         controller.error(error);
-      } finally {
-        reader.releaseLock();
       }
+    },
+    cancel() {
+      stream.abort();
     },
   });
 
-  return { ok: true as const, stream };
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 async function allowRequest(request: Request) {
   const ip = getClientIp(request);
   const checks = [
-    ["ai-chat-ip-minute", ip, asPositiveInt(process.env.OPENAI_CHAT_IP_PER_MINUTE, 3), 60],
-    ["ai-chat-ip-day", ip, asPositiveInt(process.env.OPENAI_CHAT_IP_PER_DAY, 20), DAY_SECONDS],
-    ["ai-chat-site-minute", "all", asPositiveInt(process.env.OPENAI_CHAT_SITE_PER_MINUTE, 8), 60],
-    ["ai-chat-site-day", "all", asPositiveInt(process.env.OPENAI_CHAT_DAILY_LIMIT, 400), DAY_SECONDS],
-    ["ai-chat-site-month", "all", asPositiveInt(process.env.OPENAI_CHAT_MONTHLY_LIMIT, 6_000), MONTH_SECONDS],
+    ["ai-chat-ip-minute", ip, limitSetting("IP_PER_MINUTE", 3), 60],
+    ["ai-chat-ip-day", ip, limitSetting("IP_PER_DAY", 20), DAY_SECONDS],
+    ["ai-chat-site-minute", "all", limitSetting("SITE_PER_MINUTE", 8), 60],
+    ["ai-chat-site-day", "all", limitSetting("DAILY_LIMIT", 400), DAY_SECONDS],
+    ["ai-chat-site-month", "all", limitSetting("MONTHLY_LIMIT", 6_000), MONTH_SECONDS],
   ] as const;
 
   // Short-circuit in order: a visitor who has already hit a personal limit
@@ -414,7 +317,7 @@ export async function POST(request: Request) {
   const locale: ChatLocale = body.locale === "ar" ? "ar" : "en";
   if (
     process.env.AI_CHAT_ENABLED !== "true" ||
-    !process.env.OPENAI_API_KEY ||
+    !process.env.ANTHROPIC_API_KEY ||
     !hasDurableRateLimitStore()
   ) {
     return NextResponse.json(
@@ -455,136 +358,27 @@ export async function POST(request: Request) {
   }
 
   const websiteKnowledge = websiteContext(content, locale, query);
-  const vectorStoreId = process.env.OPENAI_VECTOR_STORE_ID?.trim();
-  if (!websiteKnowledge.hasRelevantSource && !vectorStoreId) {
+  if (!websiteKnowledge.hasRelevantSource) {
     const answer = unsupportedAnswer(locale);
     return wantsStream ? plainTextAnswer(answer) : NextResponse.json({ answer });
   }
 
   const complexity = conversationComplexity(message, history);
-  const model = selectedModel(complexity);
-  const routineModel = process.env.OPENAI_CHAT_MODEL?.trim() || "gpt-5-mini";
-  const tools = vectorStoreId && (
-    shouldSearchDocuments(query, websiteKnowledge.hasRelevantSource) || complexity === "advanced"
-  )
-    ? [{ type: "file_search" as const, vector_store_ids: [vectorStoreId], max_num_results: 5 }]
-    : undefined;
+  const params = chatRequest({
+    message,
+    history,
+    locale,
+    context: websiteKnowledge.context,
+    pagePath,
+    // Routine questions think briefly; complaints, comparisons and follow-ups get a little more.
+    effort: complexity === "advanced" ? "medium" : "low",
+  });
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
   try {
-    if (wantsStream) {
-      let streamed = await requestOpenAiStream({
-        message,
-        history,
-        locale,
-        context: websiteKnowledge.context,
-        pagePath,
-        model,
-        reasoningEffort: complexity === "advanced" ? "low" : "minimal",
-        tools,
-        signal: controller.signal,
-      });
-
-      if (!streamed.ok && model !== routineModel) {
-        streamed = await requestOpenAiStream({
-          message,
-          history,
-          locale,
-          context: websiteKnowledge.context,
-          pagePath,
-          model: routineModel,
-          reasoningEffort: "minimal",
-          tools,
-          signal: controller.signal,
-        });
-      }
-
-      if (!streamed.ok) {
-        const status = streamed.status === 429 ? 429 : 502;
-        return NextResponse.json(
-          { error: localized(locale, "The assistant is busy right now. Please try again shortly.", "المساعد مشغول حالياً. يرجى المحاولة بعد قليل.") },
-          { status },
-        );
-      }
-
-      clearTimeout(timeout);
-      return new Response(streamed.stream, {
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    }
-
-    let firstAttempt = await requestOpenAiAnswer({
-      message,
-      history,
-      locale,
-      context: websiteKnowledge.context,
-      pagePath,
-      model,
-      reasoningEffort: complexity === "advanced" ? "low" : "minimal",
-      tools,
-      signal: controller.signal,
-    });
-
-    if (!firstAttempt.ok && model !== routineModel) {
-      firstAttempt = await requestOpenAiAnswer({
-        message,
-        history,
-        locale,
-        context: websiteKnowledge.context,
-        pagePath,
-        model: routineModel,
-        reasoningEffort: "minimal",
-        tools,
-        signal: controller.signal,
-      });
-    }
-
-    if (!firstAttempt.ok) {
-      const status = firstAttempt.status === 429 ? 429 : 502;
-      return NextResponse.json(
-        { error: localized(locale, "The assistant is busy right now. Please try again shortly.", "المساعد مشغول حالياً. يرجى المحاولة بعد قليل.") },
-        { status },
-      );
-    }
-
-    let answer = firstAttempt.answer;
-    if (!answer && tools) {
-      const fallbackAttempt = await requestOpenAiAnswer({
-        message,
-        history,
-        locale,
-        context: websiteKnowledge.context,
-        pagePath,
-        model: routineModel,
-        reasoningEffort: "minimal",
-        signal: controller.signal,
-      });
-      if (!fallbackAttempt.ok) {
-        const status = fallbackAttempt.status === 429 ? 429 : 502;
-        return NextResponse.json(
-          { error: localized(locale, "The assistant is busy right now. Please try again shortly.", "المساعد مشغول حالياً. يرجى المحاولة بعد قليل.") },
-          { status },
-        );
-      }
-      answer = fallbackAttempt.answer;
-    }
-
-    if (!answer) {
-      return NextResponse.json({ answer: unsupportedAnswer(locale) });
-    }
-
-    return NextResponse.json({ answer });
-  } catch {
-    return NextResponse.json(
-      { error: localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "المساعد غير متاح مؤقتاً. يرجى المحاولة بعد قليل.") },
-      { status: 503 },
-    );
-  } finally {
-    clearTimeout(timeout);
+    if (wantsStream) return await answerStream(params, locale);
+    const answer = await answerOnce(params);
+    return NextResponse.json({ answer: answer || unsupportedAnswer(locale) });
+  } catch (error) {
+    return failureResponse(locale, failureStatus(error));
   }
 }
