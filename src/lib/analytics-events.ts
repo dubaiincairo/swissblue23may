@@ -6,7 +6,8 @@ export type AnalyticsEventName =
   | "career_application_submitted"
   | "corporate_request_submitted"
   | "chat_opened"
-  | "chat_lead_submitted";
+  | "chat_lead_submitted"
+  | "chat_visitor_details";
 
 type AnalyticsParameters = Record<string, string | number | boolean | undefined>;
 

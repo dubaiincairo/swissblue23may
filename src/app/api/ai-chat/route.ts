@@ -2,9 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import {
   aiContext,
+  aiCoreFacts,
   aiInstructions,
+  cleanVisitorName,
+  coreFacts,
   fastWebsiteAnswer,
   knowledgePassages,
+  replyLocale,
   type ChatLocale,
   type ChatTurn,
   unsupportedAnswer,
@@ -21,12 +25,14 @@ const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_TURN_CHARS = 800;
 // Claude Opus 5.5 always thinks before it answers, and thinking counts toward
 // max_tokens, so this is a safety ceiling, not the reply length. The prompt
-// keeps replies under 140 words.
+// keeps replies under about 90 words.
 const MAX_OUTPUT_TOKENS = 4_000;
 const REQUEST_TIMEOUT_MS = 25_000;
 const DEFAULT_MODEL = "claude-opus-5-5";
 // On a safety-classifier decline, the API retries on a suitable model inside the same call.
+// Only some models offer this (Claude Haiku 5.5 does not), so it is sent only to those.
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+const FALLBACK_MODELS = /^claude-(?:opus-5|sonnet-5-5|fable-5)/;
 const DAY_SECONDS = 24 * 60 * 60;
 const MONTH_SECONDS = 30 * DAY_SECONDS;
 
@@ -158,29 +164,35 @@ function chatRequest({
   message,
   history,
   locale,
+  facts,
   context,
   pagePath,
+  visitorName,
   effort,
 }: {
   message: string;
   history: ChatTurn[];
   locale: ChatLocale;
+  facts: string;
   context: string;
   pagePath: string;
+  visitorName: string;
   effort: ChatEffort;
 }) {
+  const model = process.env.CLAUDE_CHAT_MODEL?.trim() || DEFAULT_MODEL;
   return {
-    model: process.env.CLAUDE_CHAT_MODEL?.trim() || DEFAULT_MODEL,
+    model,
     max_tokens: MAX_OUTPUT_TOKENS,
-    // Stable instructions first, cached; the per-question website text after the cache breakpoint.
+    // Stable instructions and core facts first, cached together; the per-question
+    // website text after the cache breakpoint.
     system: [
-      { type: "text" as const, text: aiInstructions(locale), cache_control: { type: "ephemeral" as const } },
-      { type: "text" as const, text: aiContext(context, pagePath) },
+      { type: "text" as const, text: aiInstructions(locale) },
+      { type: "text" as const, text: aiCoreFacts(facts), cache_control: { type: "ephemeral" as const } },
+      { type: "text" as const, text: aiContext(context, pagePath, visitorName) },
     ],
     messages: inputMessages(history, message),
     output_config: { effort },
-    betas: [FALLBACK_BETA],
-    fallbacks: "default" as const,
+    ...(FALLBACK_MODELS.test(model) ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
   };
 }
 
@@ -342,11 +354,13 @@ export async function POST(request: Request) {
     : "";
   const wantsStream = body.stream === true;
   const query = conversationQuery(message, history, pagePath);
+  // Answer in the visitor's language, even on the other language's page.
+  const chatLocale = replyLocale(message, locale);
 
   // The chat must keep answering during a CMS outage: fall back to the bundled content.
   const content = await getEditableContent().catch(() => getEditableContent({ fallback: true }));
   const priorUserContext = history.filter((turn) => turn.role === "user").slice(-3).map((turn) => turn.content).join(" ");
-  const fastAnswer = fastWebsiteAnswer(content, locale, message, priorUserContext);
+  const fastAnswer = fastWebsiteAnswer(content, chatLocale, message, priorUserContext);
   if (fastAnswer) {
     return wantsStream ? plainTextAnswer(fastAnswer) : NextResponse.json({ answer: fastAnswer });
   }
@@ -365,9 +379,9 @@ export async function POST(request: Request) {
     console.error("[ai-chat] knowledge base unavailable", error instanceof Error ? error.message : error);
     return [];
   });
-  const websiteKnowledge = websiteContext(content, locale, query, knowledgePassages(knowledge));
+  const websiteKnowledge = websiteContext(content, chatLocale, query, knowledgePassages(knowledge));
   if (!websiteKnowledge.hasRelevantSource) {
-    const answer = unsupportedAnswer(locale);
+    const answer = unsupportedAnswer(chatLocale);
     return wantsStream ? plainTextAnswer(answer) : NextResponse.json({ answer });
   }
 
@@ -375,17 +389,19 @@ export async function POST(request: Request) {
   const params = chatRequest({
     message,
     history,
-    locale,
+    locale: chatLocale,
+    facts: coreFacts(content, chatLocale),
     context: websiteKnowledge.context,
     pagePath,
+    visitorName: cleanVisitorName(body.visitorName),
     // Routine questions think briefly; complaints, comparisons and follow-ups get a little more.
     effort: complexity === "advanced" ? "medium" : "low",
   });
 
   try {
-    if (wantsStream) return await answerStream(params, locale);
+    if (wantsStream) return await answerStream(params, chatLocale);
     const answer = await answerOnce(params);
-    return NextResponse.json({ answer: answer || unsupportedAnswer(locale) });
+    return NextResponse.json({ answer: answer || unsupportedAnswer(chatLocale) });
   } catch (error) {
     return failureResponse(locale, failureStatus(error));
   }

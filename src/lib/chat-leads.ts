@@ -1,4 +1,4 @@
-export type ChatLeadKind = "booking" | "corporate" | "career" | "support";
+export type ChatLeadKind = "booking" | "corporate" | "career" | "support" | "complaint";
 
 const BOOKING_REQUEST_TERMS = [
   "book for me", "make a booking", "make reservation", "reserve for me", "reserve a room", "booking request",
@@ -43,7 +43,7 @@ function containsAny(value: string, terms: string[]) {
 }
 
 export function isChatLeadKind(value: unknown): value is ChatLeadKind {
-  return value === "booking" || value === "corporate" || value === "career" || value === "support";
+  return value === "booking" || value === "corporate" || value === "career" || value === "support" || value === "complaint";
 }
 
 /** Recognizes help that should become a routed lead instead of an AI answer. */

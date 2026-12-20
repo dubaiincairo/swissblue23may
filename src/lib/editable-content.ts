@@ -446,7 +446,7 @@ const hotelPolicyAr = {
     {
       title: "الدخول والمغادرة",
       items: [
-        "يبدأ تسجيل الوصول من الساعة 3:00 عصرًا، وتسجيل المغادرة حتى الساعة 12:00 ظهرًا.",
+        "يبدأ تسجيل الوصول من الساعة 2:00 ظهرًا، وتسجيل المغادرة حتى الساعة 12:00 ظهرًا.",
         "يمكن طلب وصول مبكر أو مغادرة متأخرة حسب التوفر، وقد تطبق رسوم إضافية.",
         "يُلزم الضيف بإبراز هوية وطنية سارية أو جواز سفر عند تسجيل الوصول.",
         "للحجوزات التي تصل بعد منتصف الليل، يرجى إبلاغ فريق الاستقبال لضمان جاهزية الوحدة.",
@@ -604,7 +604,7 @@ const hotelPolicyEn = {
     {
       title: "Check-in & check-out",
       items: [
-        "Standard check-in is from 3:00 PM and check-out is until 12:00 noon.",
+        "Standard check-in is from 2:00 PM and check-out is until 12:00 noon.",
         "Early check-in or late check-out can be requested based on availability and may incur additional charges.",
         "Guests are required to present a valid national ID or passport on arrival.",
         "For arrivals after midnight, please notify reception in advance so the unit is ready on time.",
@@ -1555,12 +1555,14 @@ const chatAssistant = {
     corporate: "طلب شركات",
     career: "استفسار وظيفي",
     support: "التحدث مع موظف",
+    complaint: "تقديم شكوى",
   },
   leadComplete: {
     booking: "تم إرسال طلب الحجز إلى فريق الحجوزات. سيتواصل معك قريباً.",
     corporate: "تم إرسال طلب الشركات إلى فريق الحجوزات. سيتواصل معك قريباً.",
     career: "تم إرسال طلبك إلى فريق التوظيف. سيتواصل معك قريباً.",
     support: "تم إرسال طلب التواصل إلى فريق الحجوزات مع ملخص المحادثة. سيتواصل معك الفريق قريباً.",
+    complaint: "وصلتنا شكواك، وبيتواصل معك فريق علاقات الضيوف في أقرب وقت. وللحالات العاجلة اتصل على 920019474.",
   },
 };
 
@@ -1580,6 +1582,7 @@ const chatAssistantEn = {
     corporate: "Corporate help",
     career: "Career help",
     support: "Speak to the team",
+    complaint: "Make a complaint",
   },
   leadComplete: {
     booking:
@@ -1590,6 +1593,8 @@ const chatAssistantEn = {
       "Your career enquiry has been sent to the careers team. They will contact you shortly.",
     support:
       "Your request and conversation summary have been sent to reservations. The team will contact you shortly.",
+    complaint:
+      "We have received your complaint. Our guest relations team will contact you as soon as possible. For anything urgent, call 920019474.",
   },
 };
 
