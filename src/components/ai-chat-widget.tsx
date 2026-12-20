@@ -112,6 +112,8 @@ function cleanAssistantText(text: string) {
   return text
     .replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
     // The widget shows plain text, so drop markdown emphasis and heading marks.
+    // A markdown link becomes its bare URL, which the widget turns into a link.
+    .replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, "$2")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1")
     .replace(/__([^_\n]+)__/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
@@ -120,7 +122,46 @@ function cleanAssistantText(text: string) {
     .trim();
 }
 
-function FormattedChatText({ text }: { text: string }) {
+// Only links to Swiss Blue booking and Google Maps become clickable; any other URL stays text.
+const LINK_PATTERN = /https:\/\/[^\s<>"'()]+/g;
+
+function linkLabel(url: URL, isArabic: boolean) {
+  if (url.hostname === "book.swissblue.sa") return isArabic ? "احجز أونلاين" : "Book online";
+  if (url.pathname.startsWith("/maps/dir")) return isArabic ? "الاتجاهات في خرائط Google" : "Directions in Google Maps";
+  return isArabic ? "الموقع على خرائط Google" : "Open in Google Maps";
+}
+
+function allowedLink(raw: string) {
+  try {
+    const url = new URL(raw.replace(/[.,;:!?،؛]+$/, ""));
+    const isMaps = (url.hostname === "www.google.com" || url.hostname === "google.com") && url.pathname.startsWith("/maps");
+    return url.protocol === "https:" && (isMaps || url.hostname === "book.swissblue.sa") ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function LinkedLine({ line, isArabic }: { line: string; isArabic: boolean }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of line.matchAll(LINK_PATTERN)) {
+    const url = allowedLink(match[0]);
+    if (!url) continue;
+    const start = match.index ?? 0;
+    const trimmed = match[0].replace(/[.,;:!?،؛]+$/, "");
+    if (start > last) parts.push(line.slice(last, start));
+    parts.push(
+      <a key={start} className="sb-ai-chat-link" href={url.toString()} target="_blank" rel="noopener noreferrer">
+        {linkLabel(url, isArabic)}
+      </a>,
+    );
+    last = start + trimmed.length;
+  }
+  if (last < line.length) parts.push(line.slice(last));
+  return <>{parts}</>;
+}
+
+function FormattedChatText({ text, isArabic = false }: { text: string; isArabic?: boolean }) {
   // Group lines into paragraphs and bullet lists, so a list shows as a list
   // even when the reply has no blank line before or after it.
   const groups: { list: boolean; lines: string[] }[] = [];
@@ -146,7 +187,7 @@ function FormattedChatText({ text }: { text: string }) {
       {groups.map((group, groupIndex) => group.list ? (
         <ul key={`group-${groupIndex}`}>
           {group.lines.map((line, lineIndex) => (
-            <li key={`item-${lineIndex}`}>{line.replace(/^[-•]\s+/, "")}</li>
+            <li key={`item-${lineIndex}`}><LinkedLine line={line.replace(/^[-•]\s+/, "")} isArabic={isArabic} /></li>
           ))}
         </ul>
       ) : (
@@ -154,7 +195,7 @@ function FormattedChatText({ text }: { text: string }) {
           {group.lines.map((line, lineIndex) => (
             <Fragment key={`line-${lineIndex}`}>
               {lineIndex > 0 ? <br /> : null}
-              {line}
+              <LinkedLine line={line} isArabic={isArabic} />
             </Fragment>
           ))}
         </p>
@@ -463,7 +504,7 @@ export default function AiChatWidget({
                 ) : null}
                 {messages.filter((item) => item.text).map((item) => (
                   <div className={`sb-ai-chat-message is-${item.role}`} key={item.id}>
-                    <FormattedChatText text={item.text} />
+                    <FormattedChatText text={item.text} isArabic={isArabic} />
                   </div>
                 ))}
               </>

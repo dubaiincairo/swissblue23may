@@ -12455,3 +12455,23 @@ html[dir="rtl"] .sb-wa-button {
   .stay-amenities .feature-chip-label { white-space: normal; word-break: keep-all; overflow-wrap: normal; }
 }
 .stay-footer-numbers { display: flex; flex-wrap: wrap; font-size: 13px; font-weight: 700; gap: 4px 16px; margin: 0; color: var(--text-primary); }
+
+/* Booking and Google Maps links in Sarah's replies. */
+.sb-ai-chat-link {
+  display: inline-flex;
+  align-items: center;
+  margin: 0.2rem 0;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--primary, #1f4fd8);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85em;
+  text-decoration: none;
+}
+
+.sb-ai-chat-link:hover,
+.sb-ai-chat-link:focus-visible {
+  filter: brightness(1.1);
+  text-decoration: none;
+}

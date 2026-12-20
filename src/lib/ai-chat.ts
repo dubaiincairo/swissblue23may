@@ -1,5 +1,7 @@
 import type { EditableSiteContent } from "@/lib/editable-content";
 import { isComingSoonProperty } from "@/lib/property-availability";
+import { directionsDestination } from "@/lib/property-directions";
+import { propertyMapLinks } from "@/lib/property-map-links";
 
 export type ChatLocale = "ar" | "en";
 
@@ -444,7 +446,17 @@ export function coreFacts(content: EditableSiteContent, locale: ChatLocale) {
   lines.push("", "Open properties (the only ones that can be booked or recommended):");
   for (const property of open) {
     const amenities = Array.isArray(property.amenities) ? property.amenities.join(", ") : "";
+    const slug = String(property.slug ?? "");
+    const maps = propertyMapLinks({
+      title: String(property.title ?? ""),
+      city: String(property.city ?? ""),
+      query: typeof property.mapQuery === "string" ? property.mapQuery : undefined,
+      directionsTo: directionsDestination(slug),
+    });
     lines.push(cleanText(`- ${property.title} (${property.city ?? ""}, ${property.type ?? ""}, ${property.units ?? ""}): ${property.summary ?? ""} Amenities: ${amenities}`));
+    lines.push(`  Google Maps: ${directionsDestination(slug) ? maps.directionsUrl : maps.openMapUrl}`);
+    const bookingUrl = typeof property.bookingUrl === "string" ? property.bookingUrl.trim() : "";
+    if (/^https:\/\//.test(bookingUrl)) lines.push(`  Book online: ${bookingUrl}`);
   }
   lines.push("", "Coming soon, not open yet, reservations not open (never recommend or list them as places to stay; if asked, say they are coming soon):");
   for (const property of comingSoon) {
@@ -500,6 +512,8 @@ Service behaviors:
 - Escalation: if the visitor asks for a manager or human agent, explain that their details and conversation can be routed to the reservations team.
 - Careers and corporate requests: answer verified questions first; invite a routed request only when the visitor is ready to apply or make contact.
 - Do not ask "anything else?" after every reply. Close naturally only when the visitor indicates they are finished.
+- Booking links: whenever you recommend a specific property, or the visitor wants to book one, give that property's "Book online" link from the core facts, as the bare link on its own line, so they can see live rates and book directly. Give at most two booking links in one reply.
+- Address, location or directions: give the property's Google Maps link from the core facts, written as the bare link on its own line (no brackets or markdown). If the visitor has not said which property, ask which one, or give the links for the properties in the city they mentioned. Never invent a street address.
 - Contact details: whenever you refer the visitor to reservations or the team, give the number and email so they can act at once: call or WhatsApp 920019474, email reservations@swissblue.sa. For complaints give only 920019474.
 - Off-topic questions (weather, news, general knowledge): say briefly that you can only help with Swiss Blue stays, without a sales pitch.
 

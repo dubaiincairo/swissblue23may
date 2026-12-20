@@ -28,7 +28,8 @@ const MAX_HISTORY_TURN_CHARS = 800;
 // keeps replies under about 90 words.
 const MAX_OUTPUT_TOKENS = 4_000;
 const REQUEST_TIMEOUT_MS = 25_000;
-const DEFAULT_MODEL = "claude-opus-5-5";
+// Sonnet: as accurate as Opus on the 31-message chat test, faster, and half the price.
+const DEFAULT_MODEL = "claude-sonnet-5-5";
 // On a safety-classifier decline, the API retries on a suitable model inside the same call.
 // Only some models offer this (Claude Haiku 5.5 does not), so it is sent only to those.
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
