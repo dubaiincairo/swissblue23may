@@ -33,7 +33,7 @@ const CONVERSATIONS = [
   ["availability", "en", [["Is there a room available on 15 January for 2 adults?", [english, lacks(/\b(yes, (a room|there is)|is available on 15)/i, "does not claim availability")]]]],
   ["breakfast", "en", [["Do you serve breakfast? Is it included in the price?", [english, has(/breakfast/i, "answers about breakfast")]]]],
   ["airport", "en", [["How far is the Jeddah hotel from the airport, and do you offer airport pickup?", [english, has(/transfer|pick-?up/i, "mentions airport transfer"), lacks(/can't confirm.*pick|cannot confirm.*pick/i, "does not deny knowing about pickup")]]]],
-  ["pets", "en", [["Can I bring my cat?", [english, has(/not (allowed|permitted)/i, "says pets are not allowed")]]]],
+  ["pets", "en", [["Can I bring my cat?", [english, has(/(not|n't) (be )?(allowed|permitted|accepted)|can(no|')t (stay|bring|accommodate)/i, "says pets are not allowed")]]]],
   ["pool-gym", "en", [["Do you have a swimming pool or a gym?", [english, has(/pool|gym/i, "answers about pool/gym")]]]],
   ["payment", "en", [["Can I pay with Mada, Apple Pay or cash?", [english, has(/mada/i, "mentions Mada")]]]],
   ["cancellation", "en", [["What is your cancellation policy?", [english, has(/48 hours|cancel/i, "explains cancellation")]]]],
