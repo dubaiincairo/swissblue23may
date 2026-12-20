@@ -50,15 +50,15 @@ const DEFAULT_ASSISTANT_COPY: Record<ChatLocale, AssistantCopy> = {
     assistantRole: "مساعدتك الافتراضية في سويس بلو",
     onlineLabel: "متاحة الآن",
     avatar: SARAH_AVATAR_SRC,
-    welcome: "مرحباً، أنا سارة. كيف يمكنني مساعدتك في حجز إقامتك أو معرفة المزيد عن وجهات سويس بلو؟",
-    placeholder: "اكتب سؤالك...",
+    welcome: "معك سارة من سويس بلو، وش أقدر أخدمك فيه اليوم؟ حجز، أو سؤال عن فروعنا، أو أي شي تحتاجه.",
+    placeholder: "اكتب سؤالك هنا...",
     send: "إرسال",
     typing: "سارة تكتب ..",
     leadComplete: {
-      booking: "تم إرسال طلب الحجز إلى فريق الحجوزات. سيتواصل معك قريباً.",
-      corporate: "تم إرسال طلب الشركات إلى فريق الحجوزات. سيتواصل معك قريباً.",
-      career: "تم إرسال طلبك إلى فريق التوظيف. سيتواصل معك قريباً.",
-      support: "تم إرسال طلب التواصل إلى فريق الحجوزات مع ملخص المحادثة. سيتواصل معك الفريق قريباً.",
+      booking: "وصل طلب الحجز لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
+      corporate: "وصل طلب الشركات لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
+      career: "وصل طلبك لفريق التوظيف، وبيتواصلون معك قريب إن شاء الله.",
+      support: "وصل طلبك مع ملخص المحادثة لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
       complaint: "وصلتنا شكواك، وبيتواصل معك فريق علاقات الضيوف في أقرب وقت. وللحالات العاجلة اتصل على 920019474.",
     },
     leadActions: {
@@ -343,7 +343,7 @@ export default function AiChatWidget({
           id: nextId.current++,
           role: "assistant",
           text: isArabic
-            ? "هل ترغب في مساعدة أخرى قبل إنهاء المحادثة؟"
+            ? "تبي أساعدك بشي ثاني قبل ما نختم؟"
             : "May I help with anything else before we close this conversation?",
         },
       ]);
@@ -410,12 +410,12 @@ export default function AiChatWidget({
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error || (isArabic ? "تعذر إرسال رسالتك." : "Your message could not be sent."));
+        setError(data.error || (isArabic ? "ما قدرت أرسل رسالتك، جرب مرة ثانية." : "Your message could not be sent."));
         return;
       }
 
       if (!response.body) {
-        setError(isArabic ? "تعذر استلام الرد." : "The response could not be received.");
+        setError(isArabic ? "ما وصلني الرد، جرب مرة ثانية." : "The response could not be received.");
         return;
       }
 
@@ -435,12 +435,12 @@ export default function AiChatWidget({
       const cleanedAnswer = cleanAssistantText(answer);
       if (!cleanedAnswer) {
         setMessages((current) => current.filter((item) => item.id !== assistantMessageId));
-        setError(isArabic ? "تعذر استلام الرد." : "The response could not be received.");
+        setError(isArabic ? "ما وصلني الرد، جرب مرة ثانية." : "The response could not be received.");
         return;
       }
       updateMessage(assistantMessageId, cleanedAnswer);
     } catch {
-      setError(isArabic ? "تعذر الاتصال بالمساعد." : "The assistant could not be reached.");
+      setError(isArabic ? "فيه مشكلة في الاتصال، جرب مرة ثانية بعد شوي." : "The assistant could not be reached.");
     } finally {
       setSending(false);
       setStreamStarted(false);
@@ -496,7 +496,7 @@ export default function AiChatWidget({
                   <p>{isArabic ? `هلا والله ${firstName(visitor.name)}! ` : `Hi ${firstName(visitor.name)}! `}{copy.welcome}</p>
                 </div>
                 {messages.length === 0 ? (
-                  <div className="sb-ai-chat-actions" aria-label={isArabic ? "طرق يمكننا مساعدتك بها" : "Ways we can help"}>
+                  <div className="sb-ai-chat-actions" aria-label={isArabic ? "وش نقدر نسوي لك" : "Ways we can help"}>
                     {(Object.keys(copy.leadActions) as ChatLeadKind[]).filter((kind) => kind !== "support" && kind !== "career").map((kind) => (
                       <button key={kind} type="button" onClick={() => openLead(kind)}>{copy.leadActions[kind]}</button>
                     ))}
