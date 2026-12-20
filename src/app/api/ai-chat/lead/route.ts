@@ -70,18 +70,22 @@ export async function POST(request: Request) {
   const locale = body.locale === "ar" ? "ar" : "en";
   if (process.env.AI_CHAT_ENABLED !== "true" || !isFormsConfigured()) {
     return NextResponse.json(
-      { error: localized(locale, "Lead capture is not available.", "إرسال الطلبات غير متاح حالياً.") },
+      { error: localized(locale, "Lead capture is not available.", "إرسال الطلبات مو متاح الحين، كلمنا على 920019474.") },
       { status: 503 },
     );
   }
 
+  // "visitor" is the name and mobile a visitor gives before the chat starts;
+  // it has its own limits so it never uses up the allowance for real requests.
+  const isVisitor = body.kind === "visitor";
   const ip = getClientIp(request);
+  const limitKey = isVisitor ? "ai-chat-visitor" : "ai-chat-lead";
   const tooMany =
-    !(await rateLimit("ai-chat-lead-minute", ip, 3, 10 * 60)).success ||
-    !(await rateLimit("ai-chat-lead-day", ip, 12, 24 * 60 * 60)).success;
+    !(await rateLimit(`${limitKey}-minute`, ip, 3, 10 * 60)).success ||
+    !(await rateLimit(`${limitKey}-day`, ip, 12, 24 * 60 * 60)).success;
   if (tooMany) {
     return NextResponse.json(
-      { error: localized(locale, "Too many requests. Please try again later.", "تم إرسال طلبات كثيرة. يرجى المحاولة لاحقاً.") },
+      { error: localized(locale, "Too many requests. Please try again later.", "أرسلت طلبات كثيرة، جرب بعدين أو كلمنا على 920019474.") },
       { status: 429 },
     );
   }
@@ -89,13 +93,18 @@ export async function POST(request: Request) {
   const kind = body.kind;
   const fullName = cleanString(body.fullName, MAX_NAME_CHARS);
   const contact = cleanString(body.contact, MAX_CONTACT_CHARS);
-  const requestText = cleanString(body.request, MAX_REQUEST_CHARS);
+  const pagePath = typeof body.pagePath === "string" && body.pagePath.startsWith("/")
+    ? body.pagePath.replace(/[^a-zA-Z0-9/_-]/g, "").slice(0, 180)
+    : "";
+  const requestText = isVisitor
+    ? `Started a website chat${pagePath ? ` on ${pagePath}` : ""}`
+    : cleanString(body.request, MAX_REQUEST_CHARS);
   const transcript = cleanTranscript(body.transcript);
   const { email, phone } = contactParts(contact);
 
-  if (!isChatLeadKind(kind) || !fullName || !requestText || (!email && !phone)) {
+  if ((!isVisitor && !isChatLeadKind(kind)) || !fullName || !requestText || (!email && !phone) || (isVisitor && !phone)) {
     return NextResponse.json(
-      { error: localized(locale, "Please provide your name, a valid email or mobile number, and your request.", "يرجى إدخال الاسم وبريد إلكتروني أو رقم جوال صحيح وطلبك.") },
+      { error: localized(locale, "Please provide your name, a valid email or mobile number, and your request.", "فضلاً اكتب اسمك، وإيميل أو رقم جوال صحيح، وطلبك.") },
       { status: 400 },
     );
   }
@@ -103,7 +112,7 @@ export async function POST(request: Request) {
   const client = getFormsClient();
   if (!client) {
     return NextResponse.json(
-      { error: localized(locale, "Lead capture is not available.", "إرسال الطلبات غير متاح حالياً.") },
+      { error: localized(locale, "Lead capture is not available.", "إرسال الطلبات مو متاح الحين، كلمنا على 920019474.") },
       { status: 503 },
     );
   }
@@ -112,7 +121,7 @@ export async function POST(request: Request) {
     _type: "chatLead",
     status: "new",
     createdAt: new Date().toISOString(),
-    kind: kind satisfies ChatLeadKind,
+    kind: isVisitor ? "visitor" : (kind as ChatLeadKind),
     fullName,
     contact,
     email,
@@ -125,7 +134,7 @@ export async function POST(request: Request) {
   try {
     await client.create(doc);
   } catch {
-    return NextResponse.json({ error: localized(locale, "Your request could not be saved. Please try again.", "تعذر حفظ طلبك. يرجى المحاولة مرة أخرى.") }, { status: 502 });
+    return NextResponse.json({ error: localized(locale, "Your request could not be saved. Please try again.", "ما قدرنا نحفظ طلبك، جرب مرة ثانية.") }, { status: 502 });
   }
 
   after(() => notifyChatLead(doc));

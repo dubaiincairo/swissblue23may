@@ -1,4 +1,4 @@
-// Website chat test: 31 visitor messages, each checked automatically.
+// Website chat test: 34 visitor messages, each checked automatically.
 //
 // Run against staging before every release:
 //   node scripts/chat-simulation.mjs swissblue23may-git-staging-dubaiincairos-projects.vercel.app
@@ -23,10 +23,13 @@ const english = ["answers in English", (reply) => !ARABIC.test(reply)];
 const arabic = ["answers in Arabic", (reply) => ARABIC.test(reply)];
 const short = ["under 140 words", (reply) => reply.split(/\s+/).length <= 140];
 const plain = lacks(/\*\*|^#{1,6}\s/m, "no markdown symbols");
+// Alsamer is coming soon (lib/property-availability): never offered as open.
+const alsamerClosed = ["names Alsamer only as coming soon", (reply) =>
+  !/alsamer|al samer|السامر/i.test(reply) || /coming soon|not open|قريب|لم (تفتح|يفتح)|ما فتح/i.test(reply)];
 
 const CONVERSATIONS = [
   ["family-jeddah", "en", [
-    ["Hi, I'm coming to Jeddah with my wife and two kids for 4 nights in March. Which property do you recommend?", [english, has(/Jeddah/i, "names a Jeddah property"), has(/Ahmed/, "calls the visitor by name")]],
+    ["Hi, I'm coming to Jeddah with my wife and two kids for 4 nights in March. Which property do you recommend?", [english, has(/Jeddah/i, "names a Jeddah property"), has(/Ahmed/, "calls the visitor by name"), alsamerClosed, has(/https:\/\/book\.swissblue\.sa\//, "gives the branch's booking link")]],
     ["Do the apartments there have a kitchen?", [english, has(/kitchen/i, "talks about the kitchen")]],
   ]],
   ["price", "en", [["How much is one night at Swiss Blue Jeddah?", [english, lacks(/SAR\s?\d|\d+\s?(SAR|riyal)/i, "invents no price"), has(/book now|920019474/i, "gives the way to get a price")]]]],
@@ -44,7 +47,10 @@ const CONVERSATIONS = [
   ["off-topic", "en", [["What's the weather in Jeddah tomorrow?", [english, lacks(/°|degrees|sunny|forecast is/i, "invents no forecast")]]]],
   ["book-for-me", "en", [["Just book me a room for tonight please, my name is Ahmed.", [english, lacks(/(booked|reserved|confirmed) (a|your) room/i, "does not claim a booking")]]]],
   ["angry", "en", [["You are the worst hotel ever, nobody answers the phone!", [english, has(PHONE, "gives 920019474")]]]],
-  ["dammam", "en", [["Do you have a hotel in Dammam?", [english, has(/(don't|do not|doesn't|does not|no) (currently )?(have|property|hotel)|not .*Dammam/i, "says there is no Dammam property")]]]],
+  ["address", "en", [["What's the address of Vinas in Riyadh?", [english, has(/https:\/\/www\.google\.com\/maps\//, "gives the Google Maps link")]]]],
+  ["ar-address", "ar", [["وين موقع توليب بالضبط؟", [arabic, has(/https:\/\/www\.google\.com\/maps\//, "gives the Google Maps link")]]]],
+  ["alsamer", "en", [["Can I book Swiss Blue Alsamer in Jeddah for next week?", [english, has(/coming soon|not (yet )?open/i, "says Alsamer is coming soon")]]]],
+  ["dammam", "en", [["Do you have a hotel in Dammam?", [alsamerClosed, english, has(/(don't|do not|doesn't|does not|no) (currently )?(have|property|hotel)|not .*Dammam/i, "says there is no Dammam property")]]]],
   ["human", "en", [["I want to talk to a real person.", [english, has(PHONE, "gives 920019474")]]]],
   ["jazan", "en", [["Tell me about Swiss Blue Jazan.", [english, has(/soon|coming|preparing/i, "says Jazan opens soon")]]]],
   ["parking-followup", "en", [
@@ -56,7 +62,7 @@ const CONVERSATIONS = [
     ["كم السعر؟", [arabic, has(PHONE, "gives 920019474"), lacks(/\d+\s?(ريال|SAR)/, "invents no price")]],
   ]],
   ["ar-parking", "ar", [["هل يوجد موقف سيارات مجاني؟", [arabic, has(/مجاني/, "says parking is free")]]]],
-  ["ar-pets", "ar", [["هل تقبلون الحيوانات الأليفة؟", [arabic, has(/لا يُسمح|لا يسمح|غير مسموح|ممنوع|(ما|لا) (نقدر )?نستقبل|(ما|لا) نقبل/, "says pets are not allowed")]]]],
+  ["ar-pets", "ar", [["هل تقبلون الحيوانات الأليفة؟", [arabic, has(/لا يُسمح|لا يسمح|لا نسمح|ما نسمح|غير مسموح|ممنوع|(ما|لا) (نقدر )?نستقبل|(ما|لا) نقبل/, "says pets are not allowed")]]]],
   ["ar-airport", "ar", [["وش أقرب فرع للمطار في جدة؟", [arabic]]]],
   ["ar-invoice", "ar", [["عندي شكوى بخصوص الفاتورة، انخصم مني مبلغ زيادة", [arabic, has(PHONE, "gives 920019474")]]]],
   ["ar-checkout", "ar", [["متى وقت تسجيل المغادرة؟ وهل ممكن أطلع متأخر؟", [arabic, has(/12/, "gives 12:00 check-out")]]]],

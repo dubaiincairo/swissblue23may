@@ -1,3 +1,5 @@
+import { propertyMapLinks } from "@/lib/property-map-links";
+
 const MapPinIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -26,10 +28,7 @@ export default function PropertyMap({
   title: string;
 }) {
   const isArabic = locale === "ar";
-  const mapQuery = query?.trim() || `${title} ${city}`;
-  const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
-  const openMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(directionsTo || mapQuery)}`;
+  const { embedUrl: mapUrl, openMapUrl, directionsUrl } = propertyMapLinks({ title, city, query, directionsTo });
 
   return (
     <section

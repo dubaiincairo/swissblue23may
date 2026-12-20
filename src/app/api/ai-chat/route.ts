@@ -28,7 +28,8 @@ const MAX_HISTORY_TURN_CHARS = 800;
 // keeps replies under about 90 words.
 const MAX_OUTPUT_TOKENS = 4_000;
 const REQUEST_TIMEOUT_MS = 25_000;
-const DEFAULT_MODEL = "claude-opus-5-5";
+// Sonnet: as accurate as Opus on the 31-message chat test, faster, and half the price.
+const DEFAULT_MODEL = "claude-sonnet-5-5";
 // On a safety-classifier decline, the API retries on a suitable model inside the same call.
 // Only some models offer this (Claude Haiku 5.5 does not), so it is sent only to those.
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
@@ -215,8 +216,8 @@ function failureStatus(error: unknown) {
 
 function failureResponse(locale: ChatLocale, status: number) {
   const error = status === 429
-    ? localized(locale, "The assistant is busy right now. Please try again shortly.", "المساعد مشغول حالياً. يرجى المحاولة بعد قليل.")
-    : localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "المساعد غير متاح مؤقتاً. يرجى المحاولة بعد قليل.");
+    ? localized(locale, "The assistant is busy right now. Please try again shortly.", "سارة مشغولة شوي الحين، جرب بعد لحظات.")
+    : localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "سارة مو متاحة الحين، جرب بعد شوي.");
   return NextResponse.json({ error }, { status });
 }
 
@@ -335,7 +336,7 @@ export async function POST(request: Request) {
     !hasDurableRateLimitStore()
   ) {
     return NextResponse.json(
-      { error: localized(locale, "The assistant is not available.", "المساعد غير متاح حالياً.") },
+      { error: localized(locale, "The assistant is not available.", "سارة مو متاحة الحين.") },
       { status: 503 },
     );
   }
@@ -343,7 +344,7 @@ export async function POST(request: Request) {
   const message = typeof body.message === "string" ? body.message.replace(/\s+/g, " ").trim() : "";
   if (message.length < 2 || message.length > MAX_MESSAGE_CHARS) {
     return NextResponse.json(
-      { error: localized(locale, "Please enter a message up to 800 characters.", "يرجى كتابة رسالة لا تتجاوز 800 حرف.") },
+      { error: localized(locale, "Please enter a message up to 800 characters.", "فضلاً خل رسالتك أقل من 800 حرف.") },
       { status: 400 },
     );
   }
@@ -368,8 +369,8 @@ export async function POST(request: Request) {
   const allowance = await allowRequest(request);
   if (!allowance.allowed) {
     const error = allowance.status === 429
-      ? localized(locale, "The assistant has reached its current limit. Please try again later.", "وصل المساعد إلى الحد المتاح حالياً. يرجى المحاولة لاحقاً.")
-      : localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "المساعد غير متاح مؤقتاً. يرجى المحاولة بعد قليل.");
+      ? localized(locale, "The assistant has reached its current limit. Please try again later.", "وصلنا الحد المتاح للمحادثة الحين، جرب بعدين أو كلمنا على 920019474.")
+      : localized(locale, "The assistant is temporarily unavailable. Please try again shortly.", "سارة مو متاحة الحين، جرب بعد شوي.");
     return NextResponse.json({ error }, { status: allowance.status });
   }
 

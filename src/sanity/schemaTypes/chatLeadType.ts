@@ -9,7 +9,7 @@ export const chatLeadType = defineType({
       name: "kind",
       title: "Lead type",
       type: "string",
-      options: { list: ["booking", "corporate", "career", "support", "complaint"] },
+      options: { list: ["booking", "corporate", "career", "support", "complaint", "visitor"] },
     }),
     defineField({ name: "fullName", title: "Full name", type: "string" }),
     defineField({ name: "contact", title: "Contact supplied", type: "string" }),

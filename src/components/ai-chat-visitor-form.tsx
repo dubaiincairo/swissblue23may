@@ -61,11 +61,25 @@ export function readChatVisitor(): ChatVisitor | null {
   }
 }
 
+/** Sends the visitor's details to the team (the admin chat leads list and an email). */
+function saveVisitorForTeam(visitor: ChatVisitor, locale: ChatLocale, pagePath: string) {
+  fetch("/api/ai-chat/lead", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: "visitor", locale, fullName: visitor.name, contact: visitor.phone, pagePath, company_url: "" }),
+    keepalive: true,
+  }).catch(() => {
+    // The chat still starts; the details stay on the device for request forms.
+  });
+}
+
 export default function AiChatVisitorForm({
   locale,
+  pagePath = "",
   onComplete,
 }: {
   locale: ChatLocale;
+  pagePath?: string;
   onComplete: (visitor: ChatVisitor) => void;
 }) {
   const copy = COPY[locale];
@@ -92,6 +106,7 @@ export default function AiChatVisitorForm({
       // Private browsing: the details still hold for this visit.
     }
     trackAnalyticsEvent("chat_visitor_details", { locale });
+    saveVisitorForTeam(visitor, locale, pagePath);
     onComplete(visitor);
   }
 

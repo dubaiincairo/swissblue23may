@@ -50,15 +50,15 @@ const DEFAULT_ASSISTANT_COPY: Record<ChatLocale, AssistantCopy> = {
     assistantRole: "مساعدتك الافتراضية في سويس بلو",
     onlineLabel: "متاحة الآن",
     avatar: SARAH_AVATAR_SRC,
-    welcome: "مرحباً، أنا سارة. كيف يمكنني مساعدتك في حجز إقامتك أو معرفة المزيد عن وجهات سويس بلو؟",
-    placeholder: "اكتب سؤالك...",
+    welcome: "معك سارة من سويس بلو، وش أقدر أخدمك فيه اليوم؟ حجز، أو سؤال عن فروعنا، أو أي شي تحتاجه.",
+    placeholder: "اكتب سؤالك هنا...",
     send: "إرسال",
     typing: "سارة تكتب ..",
     leadComplete: {
-      booking: "تم إرسال طلب الحجز إلى فريق الحجوزات. سيتواصل معك قريباً.",
-      corporate: "تم إرسال طلب الشركات إلى فريق الحجوزات. سيتواصل معك قريباً.",
-      career: "تم إرسال طلبك إلى فريق التوظيف. سيتواصل معك قريباً.",
-      support: "تم إرسال طلب التواصل إلى فريق الحجوزات مع ملخص المحادثة. سيتواصل معك الفريق قريباً.",
+      booking: "وصل طلب الحجز لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
+      corporate: "وصل طلب الشركات لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
+      career: "وصل طلبك لفريق التوظيف، وبيتواصلون معك قريب إن شاء الله.",
+      support: "وصل طلبك مع ملخص المحادثة لفريق الحجوزات، وبيتواصلون معك قريب إن شاء الله.",
       complaint: "وصلتنا شكواك، وبيتواصل معك فريق علاقات الضيوف في أقرب وقت. وللحالات العاجلة اتصل على 920019474.",
     },
     leadActions: {
@@ -112,6 +112,8 @@ function cleanAssistantText(text: string) {
   return text
     .replace(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
     // The widget shows plain text, so drop markdown emphasis and heading marks.
+    // A markdown link becomes its bare URL, which the widget turns into a link.
+    .replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, "$2")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1")
     .replace(/__([^_\n]+)__/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
@@ -120,7 +122,46 @@ function cleanAssistantText(text: string) {
     .trim();
 }
 
-function FormattedChatText({ text }: { text: string }) {
+// Only links to Swiss Blue booking and Google Maps become clickable; any other URL stays text.
+const LINK_PATTERN = /https:\/\/[^\s<>"'()]+/g;
+
+function linkLabel(url: URL, isArabic: boolean) {
+  if (url.hostname === "book.swissblue.sa") return isArabic ? "احجز أونلاين" : "Book online";
+  if (url.pathname.startsWith("/maps/dir")) return isArabic ? "الاتجاهات في خرائط Google" : "Directions in Google Maps";
+  return isArabic ? "الموقع على خرائط Google" : "Open in Google Maps";
+}
+
+function allowedLink(raw: string) {
+  try {
+    const url = new URL(raw.replace(/[.,;:!?،؛]+$/, ""));
+    const isMaps = (url.hostname === "www.google.com" || url.hostname === "google.com") && url.pathname.startsWith("/maps");
+    return url.protocol === "https:" && (isMaps || url.hostname === "book.swissblue.sa") ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function LinkedLine({ line, isArabic }: { line: string; isArabic: boolean }) {
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of line.matchAll(LINK_PATTERN)) {
+    const url = allowedLink(match[0]);
+    if (!url) continue;
+    const start = match.index ?? 0;
+    const trimmed = match[0].replace(/[.,;:!?،؛]+$/, "");
+    if (start > last) parts.push(line.slice(last, start));
+    parts.push(
+      <a key={start} className="sb-ai-chat-link" href={url.toString()} target="_blank" rel="noopener noreferrer">
+        {linkLabel(url, isArabic)}
+      </a>,
+    );
+    last = start + trimmed.length;
+  }
+  if (last < line.length) parts.push(line.slice(last));
+  return <>{parts}</>;
+}
+
+function FormattedChatText({ text, isArabic = false }: { text: string; isArabic?: boolean }) {
   // Group lines into paragraphs and bullet lists, so a list shows as a list
   // even when the reply has no blank line before or after it.
   const groups: { list: boolean; lines: string[] }[] = [];
@@ -146,7 +187,7 @@ function FormattedChatText({ text }: { text: string }) {
       {groups.map((group, groupIndex) => group.list ? (
         <ul key={`group-${groupIndex}`}>
           {group.lines.map((line, lineIndex) => (
-            <li key={`item-${lineIndex}`}>{line.replace(/^[-•]\s+/, "")}</li>
+            <li key={`item-${lineIndex}`}><LinkedLine line={line.replace(/^[-•]\s+/, "")} isArabic={isArabic} /></li>
           ))}
         </ul>
       ) : (
@@ -154,7 +195,7 @@ function FormattedChatText({ text }: { text: string }) {
           {group.lines.map((line, lineIndex) => (
             <Fragment key={`line-${lineIndex}`}>
               {lineIndex > 0 ? <br /> : null}
-              {line}
+              <LinkedLine line={line} isArabic={isArabic} />
             </Fragment>
           ))}
         </p>
@@ -302,7 +343,7 @@ export default function AiChatWidget({
           id: nextId.current++,
           role: "assistant",
           text: isArabic
-            ? "هل ترغب في مساعدة أخرى قبل إنهاء المحادثة؟"
+            ? "تبي أساعدك بشي ثاني قبل ما نختم؟"
             : "May I help with anything else before we close this conversation?",
         },
       ]);
@@ -369,12 +410,12 @@ export default function AiChatWidget({
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error || (isArabic ? "تعذر إرسال رسالتك." : "Your message could not be sent."));
+        setError(data.error || (isArabic ? "ما قدرت أرسل رسالتك، جرب مرة ثانية." : "Your message could not be sent."));
         return;
       }
 
       if (!response.body) {
-        setError(isArabic ? "تعذر استلام الرد." : "The response could not be received.");
+        setError(isArabic ? "ما وصلني الرد، جرب مرة ثانية." : "The response could not be received.");
         return;
       }
 
@@ -394,12 +435,12 @@ export default function AiChatWidget({
       const cleanedAnswer = cleanAssistantText(answer);
       if (!cleanedAnswer) {
         setMessages((current) => current.filter((item) => item.id !== assistantMessageId));
-        setError(isArabic ? "تعذر استلام الرد." : "The response could not be received.");
+        setError(isArabic ? "ما وصلني الرد، جرب مرة ثانية." : "The response could not be received.");
         return;
       }
       updateMessage(assistantMessageId, cleanedAnswer);
     } catch {
-      setError(isArabic ? "تعذر الاتصال بالمساعد." : "The assistant could not be reached.");
+      setError(isArabic ? "فيه مشكلة في الاتصال، جرب مرة ثانية بعد شوي." : "The assistant could not be reached.");
     } finally {
       setSending(false);
       setStreamStarted(false);
@@ -442,6 +483,7 @@ export default function AiChatWidget({
             ) : !visitor ? (
               <AiChatVisitorForm
                 locale={locale}
+                pagePath={pathname ?? ""}
                 onComplete={(details) => {
                   setVisitor(details);
                   window.requestAnimationFrame(() => inputRef.current?.focus());
@@ -454,7 +496,7 @@ export default function AiChatWidget({
                   <p>{isArabic ? `هلا والله ${firstName(visitor.name)}! ` : `Hi ${firstName(visitor.name)}! `}{copy.welcome}</p>
                 </div>
                 {messages.length === 0 ? (
-                  <div className="sb-ai-chat-actions" aria-label={isArabic ? "طرق يمكننا مساعدتك بها" : "Ways we can help"}>
+                  <div className="sb-ai-chat-actions" aria-label={isArabic ? "وش نقدر نسوي لك" : "Ways we can help"}>
                     {(Object.keys(copy.leadActions) as ChatLeadKind[]).filter((kind) => kind !== "support" && kind !== "career").map((kind) => (
                       <button key={kind} type="button" onClick={() => openLead(kind)}>{copy.leadActions[kind]}</button>
                     ))}
@@ -462,7 +504,7 @@ export default function AiChatWidget({
                 ) : null}
                 {messages.filter((item) => item.text).map((item) => (
                   <div className={`sb-ai-chat-message is-${item.role}`} key={item.id}>
-                    <FormattedChatText text={item.text} />
+                    <FormattedChatText text={item.text} isArabic={isArabic} />
                   </div>
                 ))}
               </>

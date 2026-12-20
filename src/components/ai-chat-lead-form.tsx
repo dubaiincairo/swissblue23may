@@ -48,18 +48,18 @@ const COPY: Record<ChatLocale, Copy> = {
       complaint: "تقديم شكوى",
     },
     intro: {
-      booking: "أرسل بياناتك وسيتواصل معك فريق الحجوزات.",
-      corporate: "أرسل بياناتك وسيتواصل معك فريق حجوزات الشركات.",
-      career: "أرسل بياناتك وسيتواصل معك فريق التوظيف.",
-      support: "أرسل بيانات التواصل وسيكمل فريق الحجوزات معك من هذه المحادثة.",
+      booking: "اكتب بياناتك، وفريق الحجوزات بيتواصل معك.",
+      corporate: "اكتب بياناتك، وفريق حجوزات الشركات بيتواصل معك.",
+      career: "اكتب بياناتك، وفريق التوظيف بيتواصل معك.",
+      support: "اكتب بيانات التواصل، وفريق الحجوزات بيكمل معك من نفس المحادثة.",
       complaint: "اكتب لنا وش صار، وبيتواصل معك فريق علاقات الضيوف. وللحالات العاجلة اتصل على 920019474.",
     },
     name: "الاسم الكامل",
     contact: "البريد الإلكتروني أو رقم الجوال",
-    request: "كيف يمكننا مساعدتك؟",
-    submit: "إرسال الطلب",
+    request: "وش نقدر نسوي لك؟",
+    submit: "أرسل الطلب",
     cancel: "إلغاء",
-    sending: "جارٍ الإرسال...",
+    sending: "لحظات...",
   },
 };
 
@@ -96,13 +96,13 @@ export default function AiChatLeadForm({ kind, locale, onCancel, onComplete, ini
       });
       const data = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !data.ok) {
-        setError(data.error || (locale === "ar" ? "تعذر إرسال الطلب." : "Your request could not be sent."));
+        setError(data.error || (locale === "ar" ? "ما قدرنا نرسل الطلب، جرب مرة ثانية." : "Your request could not be sent."));
         return;
       }
       trackAnalyticsEvent("chat_lead_submitted", { locale, lead_kind: kind });
       onComplete(kind);
     } catch {
-      setError(locale === "ar" ? "تعذر الاتصال بالخدمة." : "The request service could not be reached.");
+      setError(locale === "ar" ? "فيه مشكلة في الاتصال، جرب مرة ثانية بعد شوي." : "The request service could not be reached.");
     } finally {
       setSending(false);
     }
