@@ -3,25 +3,25 @@ import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { load } from "cheerio";
 import {
-  addChatKnowledgeSource,
   isChatKnowledgeConfigured,
   listChatKnowledgeSources,
+  MAX_SOURCE_TEXT_CHARS,
   removeChatKnowledgeSource,
+  saveChatKnowledgeSource,
   type ChatKnowledgeSource,
 } from "@/lib/chat-knowledge";
-import {
-  attachKnowledgeFile,
-  deleteKnowledgeFile,
-  getKnowledgeFileStatus,
-  uploadKnowledgeFile,
-} from "@/lib/openai-files";
+import { extractPdfText } from "@/lib/pdf-text";
 import { getFreshAdminSession, sessionHas } from "@/lib/admin-session";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+// Claude reads a long PDF in a few minutes; links and short PDFs finish in seconds.
+export const maxDuration = 300;
 
-const MAX_PDF_BYTES = 12 * 1024 * 1024;
+// Vercel refuses request bodies over 4.5 MB before they reach this route.
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
+const MIN_TEXT_CHARS = 80;
 const MAX_WEB_BYTES = 2 * 1024 * 1024;
 const MAX_SOURCE_COUNT = 50;
 
@@ -96,36 +96,53 @@ async function fetchPublicSource(input: string) {
   throw new Error("The source redirected too many times.");
 }
 
-function webPageFile(buffer: Buffer, url: URL) {
+function cleanStoredText(text: string) {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t\f\v]+/g, " ")
+    .replace(/\n\s*\n\s*(\n\s*)+/g, "\n\n")
+    .trim()
+    .slice(0, MAX_SOURCE_TEXT_CHARS);
+}
+
+function webPageText(buffer: Buffer, url: URL) {
   const $ = load(buffer.toString("utf8"));
   $("script, style, noscript, template, svg, form, nav, footer").remove();
   const title = $("title").first().text().replace(/\s+/g, " ").trim() || url.hostname;
   const main = $("main, article, [role='main']").first();
-  const text = (main.length ? main.text() : $("body").text()).replace(/\s+/g, " ").trim();
-  if (text.length < 80) throw new Error("The page does not contain enough readable text.");
-  const document = [`Source: ${url.toString()}`, `Title: ${title}`, "", text.slice(0, 220_000)].join("\n");
-  const safeName = `${url.hostname.replace(/[^a-z0-9.-]/gi, "-")}-${Date.now()}.txt`;
-  return { file: new File([document], safeName, { type: "text/plain" }), title };
+  const text = cleanStoredText((main.length ? main.text() : $("body").text()).replace(/\s+/g, " "));
+  if (text.length < MIN_TEXT_CHARS) {
+    throw new Error("The page does not contain enough readable text. Pages that build their text with JavaScript cannot be read.");
+  }
+  return { text, title: title.slice(0, 180) };
 }
 
-async function createSource(file: File, source: Omit<ChatKnowledgeSource, "id" | "fileId" | "vectorStoreFileId" | "status" | "createdAt">) {
-  const fileId = await uploadKnowledgeFile(file);
-  try {
-    const attached = await attachKnowledgeFile(fileId);
-    const item: ChatKnowledgeSource = {
-      ...source,
-      id: crypto.randomUUID(),
-      fileId,
-      vectorStoreFileId: attached.id,
-      status: attached.status,
-      createdAt: new Date().toISOString(),
-    };
-    await addChatKnowledgeSource(item);
-    return item;
-  } catch (cause) {
-    await deleteKnowledgeFile(fileId, "");
-    throw cause;
+async function pdfText(buffer: Buffer) {
+  const { text } = await extractPdfText(buffer);
+  const cleaned = cleanStoredText(text);
+  if (cleaned.length < MIN_TEXT_CHARS) throw new Error("The PDF does not contain enough readable text.");
+  return cleaned;
+}
+
+/** Fetches a public link and returns its title and plain text. */
+async function linkSource(input: string) {
+  const fetched = await fetchPublicSource(input);
+  const isPdf = fetched.contentType.toLowerCase().includes("application/pdf") || fetched.url.pathname.toLowerCase().endsWith(".pdf");
+  if (isPdf) {
+    const titleFromUrl = decodeURIComponent(fetched.url.pathname.split("/").pop() || "").slice(0, 180);
+    return { title: titleFromUrl || fetched.url.hostname, text: await pdfText(fetched.buffer), url: fetched.url };
   }
+  return { ...webPageText(fetched.buffer, fetched.url), url: fetched.url };
+}
+
+function newSource(kind: ChatKnowledgeSource["kind"], title: string, sourceUrl?: string) {
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    title,
+    ...(sourceUrl ? { sourceUrl } : {}),
+    createdAt: new Date().toISOString(),
+  };
 }
 
 export async function GET() {
@@ -133,14 +150,7 @@ export async function GET() {
 
   const configured = isChatKnowledgeConfigured();
   if (!configured) return NextResponse.json({ configured, sources: [] });
-  const stored = await listChatKnowledgeSources();
-  const sources = await Promise.all(
-    stored.map(async (source) => ({
-      ...source,
-      status: await getKnowledgeFileStatus(source.vectorStoreFileId),
-    })),
-  );
-  return NextResponse.json({ configured, sources });
+  return NextResponse.json({ configured, sources: await listChatKnowledgeSources() });
 }
 
 export async function POST(request: Request) {
@@ -150,38 +160,52 @@ export async function POST(request: Request) {
   }
 
   if (!isChatKnowledgeConfigured()) return error("Knowledge base is not configured.", 503);
-  if ((await listChatKnowledgeSources()).length >= MAX_SOURCE_COUNT) {
-    return error("The knowledge base has reached its 50-source limit.", 409);
-  }
+  const existing = await listChatKnowledgeSources();
 
   try {
     const contentType = request.headers.get("content-type") ?? "";
     if (contentType.includes("multipart/form-data")) {
       const form = await request.formData();
       const file = form.get("file");
+      const replaceId = form.get("replaceId");
+      // Uploading a PDF again for an entry from before the move from OpenAI replaces that entry.
+      const legacy = typeof replaceId === "string"
+        ? existing.find((item) => item.id === replaceId && item.status === "reimport")
+        : undefined;
+      if (!legacy && existing.length >= MAX_SOURCE_COUNT) {
+        return error("The knowledge base has reached its 50-source limit.", 409);
+      }
       if (!(file instanceof File)) return error("Choose a PDF file.");
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
         return error("Only PDF files are accepted.");
       }
-      if (file.size <= 0 || file.size > MAX_PDF_BYTES) return error("PDF files must be 12 MB or smaller.");
-      const source = await createSource(file, { kind: "pdf", title: file.name.slice(0, 180) });
+      if (file.size <= 0 || file.size > MAX_PDF_BYTES) return error("PDF files must be 4 MB or smaller.");
+      const text = await pdfText(Buffer.from(await file.arrayBuffer()));
+      const source = await saveChatKnowledgeSource(newSource("pdf", file.name.slice(0, 180)), text);
+      if (legacy) await removeChatKnowledgeSource(legacy.id);
       return NextResponse.json({ source }, { status: 201 });
     }
 
-    const body = (await request.json()) as { url?: unknown };
+    const body = (await request.json()) as { url?: unknown; reimportId?: unknown };
+
+    // Re-import a link from before the move from OpenAI, keeping its place in the list.
+    if (typeof body.reimportId === "string") {
+      const legacy = existing.find((item) => item.id === body.reimportId);
+      if (!legacy) return error("Source not found.", 404);
+      if (!legacy.sourceUrl) return error("Upload this PDF again to re-import it.");
+      const fetched = await linkSource(legacy.sourceUrl);
+      const source = await saveChatKnowledgeSource(
+        { id: legacy.id, kind: legacy.kind, title: fetched.title, sourceUrl: fetched.url.toString(), createdAt: legacy.createdAt },
+        fetched.text,
+      );
+      return NextResponse.json({ source });
+    }
+
+    if (existing.length >= MAX_SOURCE_COUNT) return error("The knowledge base has reached its 50-source limit.", 409);
     const input = typeof body.url === "string" ? body.url.trim() : "";
     if (!input || input.length > 2_000) return error("Enter a valid source link.");
-    const fetched = await fetchPublicSource(input);
-    const isPdf = fetched.contentType.toLowerCase().includes("application/pdf") || fetched.url.pathname.toLowerCase().endsWith(".pdf");
-    const titleFromUrl = decodeURIComponent(fetched.url.pathname.split("/").pop() || fetched.url.hostname).slice(0, 180);
-    const prepared = isPdf
-      ? { file: new File([fetched.buffer], titleFromUrl || "source.pdf", { type: "application/pdf" }), title: titleFromUrl || fetched.url.hostname }
-      : webPageFile(fetched.buffer, fetched.url);
-    const source = await createSource(prepared.file, {
-      kind: "url",
-      title: prepared.title,
-      sourceUrl: fetched.url.toString(),
-    });
+    const fetched = await linkSource(input);
+    const source = await saveChatKnowledgeSource(newSource("url", fetched.title, fetched.url.toString()), fetched.text);
     return NextResponse.json({ source }, { status: 201 });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Could not add this source.";
@@ -197,6 +221,5 @@ export async function DELETE(request: Request) {
   if (!id) return error("Source id is required.");
   const source = await removeChatKnowledgeSource(id);
   if (!source) return error("Source not found.", 404);
-  await deleteKnowledgeFile(source.fileId, source.vectorStoreFileId);
   return NextResponse.json({ removed: true });
 }

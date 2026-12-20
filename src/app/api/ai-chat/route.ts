@@ -7,12 +7,14 @@ import {
   cleanVisitorName,
   coreFacts,
   fastWebsiteAnswer,
+  knowledgePassages,
   replyLocale,
   type ChatLocale,
   type ChatTurn,
   unsupportedAnswer,
   websiteContext,
 } from "@/lib/ai-chat";
+import { loadChatKnowledgeTexts } from "@/lib/chat-knowledge";
 import { getEditableContent } from "@/lib/editable-content";
 import { durableRateLimit, getClientIp, hasDurableRateLimitStore } from "@/lib/rate-limit";
 
@@ -371,7 +373,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error }, { status: allowance.status });
   }
 
-  const websiteKnowledge = websiteContext(content, chatLocale, query);
+  // The admin knowledge base (links and PDFs) shares the website text's budget.
+  // If Sanity cannot be read, the chat still answers from the website text.
+  const knowledge = await loadChatKnowledgeTexts().catch((error: unknown) => {
+    console.error("[ai-chat] knowledge base unavailable", error instanceof Error ? error.message : error);
+    return [];
+  });
+  const websiteKnowledge = websiteContext(content, chatLocale, query, knowledgePassages(knowledge));
   if (!websiteKnowledge.hasRelevantSource) {
     const answer = unsupportedAnswer(chatLocale);
     return wantsStream ? plainTextAnswer(answer) : NextResponse.json({ answer });
