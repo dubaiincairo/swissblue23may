@@ -38,6 +38,7 @@ function formatDate(value?: string) {
 function titleFor(kind?: string) {
   if (kind === "career") return "Career";
   if (kind === "corporate") return "Corporate";
+  if (kind === "complaint") return "Complaint";
   return "Booking";
 }
 

@@ -4,6 +4,7 @@ import {
   aiContext,
   aiCoreFacts,
   aiInstructions,
+  cleanVisitorName,
   coreFacts,
   fastWebsiteAnswer,
   replyLocale,
@@ -164,6 +165,7 @@ function chatRequest({
   facts,
   context,
   pagePath,
+  visitorName,
   effort,
 }: {
   message: string;
@@ -172,6 +174,7 @@ function chatRequest({
   facts: string;
   context: string;
   pagePath: string;
+  visitorName: string;
   effort: ChatEffort;
 }) {
   const model = process.env.CLAUDE_CHAT_MODEL?.trim() || DEFAULT_MODEL;
@@ -183,7 +186,7 @@ function chatRequest({
     system: [
       { type: "text" as const, text: aiInstructions(locale) },
       { type: "text" as const, text: aiCoreFacts(facts), cache_control: { type: "ephemeral" as const } },
-      { type: "text" as const, text: aiContext(context, pagePath) },
+      { type: "text" as const, text: aiContext(context, pagePath, visitorName) },
     ],
     messages: inputMessages(history, message),
     output_config: { effort },
@@ -382,6 +385,7 @@ export async function POST(request: Request) {
     facts: coreFacts(content, chatLocale),
     context: websiteKnowledge.context,
     pagePath,
+    visitorName: cleanVisitorName(body.visitorName),
     // Routine questions think briefly; complaints, comparisons and follow-ups get a little more.
     effort: complexity === "advanced" ? "medium" : "low",
   });

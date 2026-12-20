@@ -362,7 +362,9 @@ export async function notifyChatLead(doc: Record<string, unknown>): Promise<void
       ? "Corporate request"
       : kind === "support"
         ? "Guest support"
-        : "Booking request";
+        : kind === "complaint"
+          ? "Guest complaint"
+          : "Booking request";
   const recipient = kind === "career" ? CAREERS_NOTIFY_TO : CORPORATE_NOTIFY_TO;
 
   const html = emailShell(
