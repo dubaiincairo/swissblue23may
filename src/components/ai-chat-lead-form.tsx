@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ChatLeadKind } from "@/lib/chat-leads";
 import type { ChatLocale } from "@/lib/ai-chat";
 import { trackAnalyticsEvent } from "@/lib/analytics-events";
+import { chatSessionId } from "@/lib/chat-session";
 
 type Copy = {
   title: Record<ChatLeadKind, string>;
@@ -92,7 +93,7 @@ export default function AiChatLeadForm({ kind, locale, onCancel, onComplete, ini
       const response = await fetch("/api/ai-chat/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, locale, fullName, contact, request, transcript, company_url: "" }),
+        body: JSON.stringify({ kind, locale, fullName, contact, request, transcript, chatId: chatSessionId(), company_url: "" }),
       });
       const data = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !data.ok) {

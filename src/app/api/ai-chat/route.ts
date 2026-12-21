@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   aiContext,
   aiCoreFacts,
@@ -15,6 +15,7 @@ import {
   websiteContext,
 } from "@/lib/ai-chat";
 import { loadChatKnowledgeTexts } from "@/lib/chat-knowledge";
+import { cleanChatId, mirrorSiteChat } from "@/lib/site-chat-mirror";
 import { getEditableContent } from "@/lib/editable-content";
 import { durableRateLimit, getClientIp, hasDurableRateLimitStore } from "@/lib/rate-limit";
 
@@ -315,7 +316,7 @@ async function allowRequest(request: Request) {
   return { allowed: true, status: 200 };
 }
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   if (!sameOrigin(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
@@ -406,4 +407,39 @@ export async function POST(request: Request) {
   } catch (error) {
     return failureResponse(locale, failureStatus(error));
   }
+}
+
+/**
+ * Answers the visitor (handle), then copies the visitor's message and Sarah's answer into the chat system
+ * (Chatwoot inbox "دردشة الموقع (سارة)", src/lib/site-chat-mirror.ts) after the response, without slowing the chat.
+ */
+export async function POST(request: Request) {
+  const copy = request.clone();
+  const response = await handle(request);
+  if (response.status !== 200) return response;
+
+  const sent = await copy.json().catch(() => null) as Record<string, unknown> | null;
+  const chatId = cleanChatId(sent?.chatId);
+  if (!sent || !chatId) return response;
+  const base = {
+    event: "turn" as const,
+    chatId,
+    name: cleanVisitorName(sent.visitorName),
+    phone: typeof sent.visitorPhone === "string" ? sent.visitorPhone.replace(/[^\d+]/g, "").slice(0, 20) : "",
+    locale: sent.locale === "ar" ? "ar" : "en",
+    pagePath: typeof sent.pagePath === "string" && sent.pagePath.startsWith("/") ? sent.pagePath.replace(/[^a-zA-Z0-9/_-]/g, "").slice(0, 180) : "",
+    message: typeof sent.message === "string" ? sent.message.replace(/\s+/g, " ").trim().slice(0, MAX_MESSAGE_CHARS) : "",
+  };
+
+  if ((response.headers.get("Content-Type") || "").startsWith("text/plain") && response.body) {
+    const [toVisitor, toCopy] = response.body.tee();
+    after(async () => {
+      const answer = await new Response(toCopy).text().catch(() => "");
+      await mirrorSiteChat({ ...base, answer });
+    });
+    return new Response(toVisitor, { status: response.status, headers: response.headers });
+  }
+  const data = await response.clone().json().catch(() => null) as { answer?: unknown } | null;
+  after(() => mirrorSiteChat({ ...base, answer: typeof data?.answer === "string" ? data.answer : "" }));
+  return response;
 }
