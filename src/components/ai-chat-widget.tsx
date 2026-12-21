@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { CONSENT_EVENT, CONSENT_STORAGE_KEY } from "@/lib/consent";
 import AiChatLeadForm from "@/components/ai-chat-lead-form";
+import { chatSessionId } from "@/lib/chat-session";
 import AiChatVisitorForm, { readChatVisitor, type ChatVisitor } from "@/components/ai-chat-visitor-form";
 import { detectChatLeadKind, type ChatLeadKind } from "@/lib/chat-leads";
 import { trackAnalyticsEvent } from "@/lib/analytics-events";
@@ -414,7 +415,7 @@ export default function AiChatWidget({
       const response = await fetch("/api/ai-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, locale, history, pagePath: pathname, stream: true, visitorName: visitor.name }),
+        body: JSON.stringify({ message: text, locale, history, pagePath: pathname, stream: true, visitorName: visitor.name, visitorPhone: visitor.phone, chatId: chatSessionId() }),
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };

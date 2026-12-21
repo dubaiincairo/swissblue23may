@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { ChatLocale } from "@/lib/ai-chat";
 import { trackAnalyticsEvent } from "@/lib/analytics-events";
 
+import { chatSessionId } from "@/lib/chat-session";
+
 export type ChatVisitor = { name: string; phone: string };
 
 export const CHAT_VISITOR_STORAGE_KEY = "sb-chat-visitor-v1";
@@ -66,7 +68,7 @@ function saveVisitorForTeam(visitor: ChatVisitor, locale: ChatLocale, pagePath: 
   fetch("/api/ai-chat/lead", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kind: "visitor", locale, fullName: visitor.name, contact: visitor.phone, pagePath, company_url: "" }),
+    body: JSON.stringify({ kind: "visitor", locale, fullName: visitor.name, contact: visitor.phone, pagePath, chatId: chatSessionId(), company_url: "" }),
     keepalive: true,
   }).catch(() => {
     // The chat still starts; the details stay on the device for request forms.

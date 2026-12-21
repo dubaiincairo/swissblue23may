@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { isChatLeadKind, type ChatLeadKind } from "@/lib/chat-leads";
 import { getClientIp, HONEYPOT_FIELD, honeypotTripped, rateLimit } from "@/lib/rate-limit";
 import { notifyChatLead } from "@/lib/notify";
+import { cleanChatId, mirrorSiteChat } from "@/lib/site-chat-mirror";
 import { getFormsClient, isFormsConfigured } from "@/sanity/lib/forms";
 
 export const dynamic = "force-dynamic";
@@ -138,5 +139,12 @@ export async function POST(request: Request) {
   }
 
   after(() => notifyChatLead(doc));
+  // Copy into the chat system (Chatwoot inbox "دردشة الموقع (سارة)"): chat start, or a request handed to a person.
+  const chatId = cleanChatId(body.chatId);
+  if (chatId) {
+    after(() => mirrorSiteChat(isVisitor
+      ? { event: "start", chatId, name: fullName, phone, locale, pagePath }
+      : { event: "lead", chatId, name: fullName, phone, email, locale, kind: String(kind), request: requestText }));
+  }
   return NextResponse.json({ ok: true });
 }
