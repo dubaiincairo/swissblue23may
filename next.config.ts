@@ -48,6 +48,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The test site must never appear in search results as a copy of the live site.
+      // Matched by address, so the live site is not affected on any branch.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "test.swissblue.sa" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       { source: "/admin", headers: frameProtection },
       { source: "/admin/:path*", headers: frameProtection },
       { source: "/studio", headers: frameProtection },
